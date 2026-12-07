@@ -1,0 +1,39 @@
+---
+title: SDKs & Clients
+description: Connect to GLAPI using the TypeScript tRPC client, generated REST SDK, or Python client.
+---
+
+GLAPI exposes both a typed **tRPC** surface (`/trpc`) for TypeScript monorepos and a versioned **OpenAPI 3.1 REST** surface (`/v1/*`) for multi-language integrations and external AI agents.
+
+## TypeScript tRPC Client
+
+Use `@trpc/client` paired with `@glapi/trpc` for end-to-end compile-time type safety:
+
+<PackageManagers pkg="@trpc/client @glapi/trpc superjson" />
+
+```typescript
+import { createTRPCClient, httpBatchLink } from '@trpc/client';
+import type { AppRouter } from '@glapi/trpc';
+import superjson from 'superjson';
+
+const client = createTRPCClient<AppRouter>({
+  links: [
+    httpBatchLink({
+      url: `${process.env.GLAPI_BASE_URL}/trpc`,
+      headers: () => ({
+        'x-api-key': process.env.GLAPI_API_KEY!,
+        'x-organization-id': process.env.GLAPI_ORG_ID!,
+      }),
+      transformer: superjson,
+    }),
+  ],
+});
+
+const customers = await client.customers.list.query();
+```
+
+## REST & Generated SDKs
+
+- **TypeScript REST SDK (`@glapi/sdk`)**: Generated from the OpenAPI contract via `pnpm api:generate-sdk`.
+- **Python SDK (`packages/sdk-python`)**: Available for Python ETL pipelines, NetSuite SuiteQL sync workers, and external AI agent runtimes.
+- **Direct OpenAPI Download**: Fetch [openapi.json](/openapi.json) directly for code generation in Go, Rust, Java, or C#.

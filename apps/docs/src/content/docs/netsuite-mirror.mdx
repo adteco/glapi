@@ -1,0 +1,30 @@
+---
+title: NetSuite Sidecar, Mirror & Migration
+description: Run GLAPI as a live mirror alongside NetSuite, prove penny-level parity, and cut over safely.
+---
+
+Replacing an active NetSuite instance works best as a **three-stage transition** rather than a single high-risk cutover. Each organization adopts GLAPI as a read-only sidecar first, proves financial parity across real closes, and then flips write authority one subledger at a time.
+
+## Three-Stage Lifecycle
+
+| Stage | Write Authority | What Happens | Exit Gate |
+| :--- | :--- | :--- | :--- |
+| **1. `MIRROR_READ_ONLY`** | NetSuite owns writes | Incremental SuiteQL/REST sync loads subsidiaries, CoA, periods, segments, entities, items, and GL impact lines into GLAPI. External AI agents run close tie-outs and anomaly checks. | Trial Balance, Income Statement, and Balance Sheet tie out to the penny across 2+ closed periods. |
+| **2. `PARALLEL_VERIFY`** | NetSuite writes; GLAPI recomputes | GLAPI runs native subledger engines (ASC 606 revenue plans, project billing/WIP, etc.) on mirrored inputs and compares outputs against NetSuite. | Zero unexplained variance on Deferred Revenue, Open AR/AP, WIP, or Inventory Valuation. |
+| **3. `SYSTEM_OF_RECORD`** | GLAPI owns writes | Operational tools post directly to GLAPI `/v1/*` and `/trpc`. NetSuite modules are retired subledger by subledger. | Controller sign-off and audit evidence bundle archive. |
+
+## Fingerprinting a NetSuite Instance First
+
+Before building mappings or turning on sync for a NetSuite account, capture a read-only **Instance Fingerprint** to verify which modules, segments, bundles, custom records, and transaction types are actually used in production.
+
+In the repository, the fingerprinting kit lives under `docs/migration/`:
+
+- `docs/migration/netsuite-fingerprint-queries.sql` — Read-only SuiteQL queries covering org structure, 12-month GL posting footprint, customizations, and vertical probes (SaaS ARM, Construction Jobs, Manufacturing/Intercompany, Food Distribution/Lots/Landed Cost).
+- `docs/migration/netsuite-fingerprint-template.json` — Standard JSON template for recording the account profile and first AI agent workflows.
+- `docs/migration/netsuite-instance-fingerprinting.md` — Operator runbook for running the queries and mapping findings to parity scope.
+
+## Deterministic Ingestion Rules
+
+- **Preserve NetSuite Provenance**: Store NetSuite `internalId` and record type alongside GLAPI UUIDs so every mirrored line traces back to its NetSuite source.
+- **Idempotent Sync**: Use deterministic `Idempotency-Key` values derived from `(accountId, recordType, internalId, version)` so incremental sync retries never double-post.
+- **Immutability**: When NetSuite voids or edits a historical transaction, GLAPI records an explicit reversal and repost rather than mutating posted GL lines.

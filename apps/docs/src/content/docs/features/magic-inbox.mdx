@@ -1,0 +1,42 @@
+---
+title: Magic Inbox (AI Document Intake)
+description: Receive vendor invoices via email for AI extraction and staged approval before posting vendor bills.
+---
+
+Magic Inbox is GLAPI's staged AP intake workflow: external AI extracts structured vendor invoice data from emailed PDFs and images, then places a **staged proposal** in the Pending Documents queue so a human reviewer or approval policy verifies it before creating a Vendor Bill.
+
+## How the Staged Workflow Works
+
+```text
+Vendor sends invoice to your Magic Inbox address
+                    ↓
+  External AI extraction (vendor, lines, tax, PO)
+                    ↓
+   Staged proposal lands in Pending Documents
+                    ↓
+  Review / Edit → Approve (creates Vendor Bill) or Reject
+```
+
+<Steps>
+<Step title="Enable Magic Inbox in Admin Settings">
+Choose a **Shared Domain** prefix (for immediate onboarding) or configure a **Custom Domain** with MX and TXT DNS verification records.
+</Step>
+
+<Step title="Forward vendor invoices">
+Send or auto-forward PDFs, PNG/JPG scans, or inline invoices to your Magic Inbox address. Multiple attachments per email are grouped per incoming message.
+</Step>
+
+<Step title="Review extracted proposals in Pending Documents">
+Inspect the original attachment side-by-side with extracted fields (`vendorName`, `invoiceNumber`, `invoiceDate`, `dueDate`, `poNumber`, `subtotal`, `taxAmount`, `totalAmount`, `lineItems`, `currency`). Edit any field, approve to generate a Vendor Bill, or reject with a reason.
+</Step>
+</Steps>
+
+## Security & Auditability
+
+- Incoming messages undergo spam, virus, and SPF/DKIM/DMARC checks, with results stored alongside the pending document.
+- Webhook integrations validate signed webhook secrets configurable in Admin Settings.
+- Only approved documents convert into financial subledger bills, preserving a clean separation between AI extraction and ledger posting.
+
+## API Endpoints
+
+Manage Magic Inbox configuration and usage via the authenticated admin endpoints (`/v1/admin/magic-inbox/config`, `/v1/admin/magic-inbox/check-prefix`, `/v1/admin/magic-inbox/usage`) using your session or API key and `x-organization-id` header.

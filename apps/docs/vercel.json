@@ -1,4 +1,0 @@
-{
-  "framework": "nextjs",
-  "ignoreCommand": "node ../../scripts/vercel-ignore-if-not-pr-to-main.cjs"
-}

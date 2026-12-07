@@ -1,0 +1,23 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "glapi-docs",
+  "main": "worker/entry.ts",
+  "compatibility_date": "2026-11-05",
+  "assets": {
+    "binding": "ASSETS",
+    "run_worker_first": true,
+    "not_found_handling": "none"
+  },
+  "workers_dev": true,
+  "preview_urls": true,
+  "env": {
+    "staging": {
+      "name": "glapi-docs-staging",
+      "workers_dev": true,
+      "preview_urls": true
+    }
+  },
+  "compatibility_flags": [
+    "nodejs_compat"
+  ]
+}

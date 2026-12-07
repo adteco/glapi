@@ -1,0 +1,19 @@
+---
+title: API Reference Overview
+description: Browse GLAPI's OpenAPI 3.1 REST contract, endpoint conventions, and machine-readable specs.
+---
+
+GLAPI publishes an OpenAPI 3.1 contract generated from its API schemas, including request payloads, response models, security schemes, and operation IDs.
+
+| Resource | Purpose | Link |
+| :--- | :--- | :--- |
+| **Interactive REST API Reference** | Browse endpoints, schemas, and request examples by tag | [REST API Reference](/reference/api) |
+| **OpenAPI 3.1 Specification** | Download the full OpenAPI JSON contract | [OpenAPI JSON](/openapi.json) |
+| **Agent Discovery & MCP** | Read docs via MCP, `llms.txt`, and Markdown exports | [Use with AI Agents](/agents) |
+
+## Request Conventions
+
+- **Base Paths**: Fastify serves REST endpoints under `/v1/*`, tRPC under `/trpc/*`, Better Auth under `/auth/*`, and health checks at `/health`.
+- **Authentication**: Send `x-api-key` (`ApiKeyAuth`) or a Better Auth token (`BetterAuthSession`), paired with `x-organization-id`.
+- **Idempotency**: Supply `Idempotency-Key` on financial mutations to make retries safe.
+- **Ontology Metadata**: Query `/v1/ontology` at runtime to inspect standard and custom record definitions dynamically.

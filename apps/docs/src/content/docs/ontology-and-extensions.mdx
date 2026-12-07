@@ -1,0 +1,39 @@
+---
+title: Ontology & Extensibility
+description: Explore GLAPI's ontology registry, saved searches, custom fields, and custom records.
+---
+
+NetSuite teams rely heavily on metadata discovery, custom fields, custom records, and saved searches. GLAPI models those primitives as first-class API contracts backed by `@glapi/types/ontology` and exposed on Fastify.
+
+## Ontology Registry
+
+The ontology endpoints let external AI agents and integration builders inspect supported records, fields, relationships, lifecycle states, and event names without hardcoding database table knowledge:
+
+| Endpoint | Purpose |
+| :--- | :--- |
+| `GET /v1/ontology/version` | Ontology version (`YYYY.MM`) and supported vocabulary |
+| `GET /v1/ontology` | Complete standard record registry |
+| `GET /v1/ontology/records` | Filter records by `category`, `customizable`, or `operation` |
+| `GET /v1/ontology/records/{key}` | Retrieve one record definition by stable key |
+| `GET /v1/ontology/events` | List declared ontology event names (e.g., `invoice.posted`) |
+
+## Saved Searches, Custom Fields & Custom Records
+
+GLAPI exposes API routes for NetSuite-style extensibility:
+
+- **Saved Searches (`/v1/saved-searches`)**: Validate and compile ontology-backed queries (selected fields, joins, filters, grouping, sorting, formulas) into safe query plans.
+- **Custom Field Definitions (`/v1/custom-field-definitions`)**: Define typed custom fields on standard records (`customer`, `invoice`, `business_transaction`, `project`, etc.) and validate `customFields` payloads.
+- **Custom Records (`/v1/custom-record-types`, `/v1/custom-records`)**: Register user-defined record types that compile directly into the runtime ontology and accept validated record instances.
+
+<Aside type="caution">
+In the current Fastify runtime, `/v1/saved-searches`, `/v1/custom-field-definitions`, and `/v1/custom-record-*` validate schemas and compile query plans against an in-process store. Durable Postgres persistence, live Saved Search execution against SQL tables, and enforcement on standard domain writes are actively tracked on the roadmap before production NetSuite cutovers.
+</Aside>
+
+## Naming Standards
+
+| Surface | Convention | Example |
+| :--- | :--- | :--- |
+| **Record key** | Lower snake case | `business_transaction` |
+| **Field key** | Lower camel case | `organizationId` |
+| **REST resource path** | Kebab case under `/v1` | `/v1/project-billing/drafts` |
+| **Event name** | Dot notation | `invoice.posted` |

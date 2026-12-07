@@ -1,0 +1,24 @@
+---
+title: Construction & Project Accounting
+description: Job costing, cost codes, budgets, Schedule of Values, AIA-style pay apps, retainage, and WIP reporting.
+---
+
+Commercial general contractors and construction managers use GLAPI to capture double-entry job costs, run progress billing and retainage, and produce Work-in-Progress (WIP) schedules while keeping field workflows (RFIs, daily logs, drawings, submittals) in tools like Procore alongside the ledger.
+
+## Boundary: Alongside vs. Inside GLAPI
+
+- **Alongside GLAPI**: Field project management (Procore or equivalent), daily field logs, submittals, RFIs, and payroll processing.
+- **Inside GLAPI**: Projects & participants, hierarchical cost codes (`LABOR`, `MATERIAL`, `EQUIPMENT`, `SUBCONTRACT`, `OTHER`), versioned budgets, Schedule of Values (SOV), AIA G702-style pay applications with retainage, project contracts & ASC 606 project revenue, and WIP / percent-complete reporting.
+
+## Core Capabilities Available Today
+
+- **Job Costing & Budgets**: Projects scoped to organizations and subsidiaries with hierarchical cost codes and versioned budgets (`projects`, `project_cost_codes`, `project_budget_versions`).
+- **Progress Billing & Retainage (AR)**: SOV headers/lines and pay application workflows (`DRAFT` → `SUBMITTED` → `APPROVED` → `CERTIFIED` → `BILLED` → `PAID`) tracking stored materials, work completed, retainage held, and retainage releases.
+- **Project Billing Queue & ASC 606**: Fastify endpoints (`/v1/project-billing/*`, `/v1/project-revenue/*`) supporting eligible time/expense/task previews, atomic invoice draft creation, rebill workflows, cost-to-cost or milestone recognition, and GL posting.
+- **WIP Reporting**: Summary views for budget vs. committed vs. actual cost, billed vs. collected, retainage aging, and over/under-billings.
+
+## Roadmap Gaps for Full GC NetSuite Parity
+
+1. **AP Subcontracts & Retainage Payable**: Commitment-level subcontract SOVs, subcontractor change orders, and AP retainage withholding/release on vendor bills.
+2. **Subcontractor Compliance Holds**: Automated payment holds tied to COI expirations, W-9 status, and conditional/unconditional lien waivers.
+3. **Automated Monthly WIP Journal Entries**: Period-end Cost-in-Excess-of-Billings (CIE) and Billings-in-Excess-of-Cost (BIE) auto-JEs, plus branded AIA G702/G703 PDF output.

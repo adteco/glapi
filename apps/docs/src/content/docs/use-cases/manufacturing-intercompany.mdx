@@ -1,0 +1,21 @@
+---
+title: Multi-Entity Design, Manufacturing & Construction
+description: Multi-subsidiary consolidation, intercompany accounting, and manufacturing costing alongside BIM and MES.
+---
+
+Integrated design-manufacture-build organizations operate across multiple legal entities or brands—combining A&E/BIM design services, offsite structural component manufacturing, and onsite construction management.
+
+## Boundary: Alongside vs. Inside GLAPI
+
+- **Alongside GLAPI**: BIM/CAD modeling, estimating/cut-list tools, shop-floor scheduling & MES execution, and field construction PM.
+- **Inside GLAPI**: Multi-subsidiary GL, intercompany due-to/due-from & eliminations, manufacturing Work Order financial WIP & cost variances, and construction job costing/WIP.
+
+## What Exists Today vs. What Is Planned
+
+| Capability | Current Status | Planned Parity Work |
+| :--- | :--- | :--- |
+| **Multi-Entity Subsidiaries** | Subsidiaries, segments, and chart of accounts live | Cross-subsidiary workflow enforcement & reporting filters |
+| **Consolidation & Eliminations** | `consolidation_groups`, `elimination_rules`, and `consolidation_runs` schema + service scaffold | Wire live GL intercompany balance queries and CTA FX translation inside `ConsolidationEngine` |
+| **Bills of Materials (BOM)** | `ASSEMBLY` / `KIT` item types and `assembly_components` / `kit_components` tables | BOM revisions, component issue/backflush, and build-to-project linkage |
+| **Manufacturing Costing** | Foundation schemas only | Work Orders, Assembly Builds/Unbuilds, labor/overhead absorption, manufacturing WIP, and scrap/production variance JEs |
+| **Intercompany Transactions** | Schema references | Paired Intercompany PO/SO, Intercompany Transfer Orders, and unrealized profit elimination |

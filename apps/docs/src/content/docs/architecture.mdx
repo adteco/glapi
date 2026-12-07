@@ -1,0 +1,50 @@
+---
+title: AI-Outside, ERP-Alongside Architecture
+description: How GLAPI separates deterministic financial truth from probabilistic AI agents and operational ERP workflows.
+---
+
+Traditional ERPs force warehouse scanning, shop-floor scheduling, field project management, CRM, and GAAP accounting into one monolithic system. That coupling makes financial automation brittle and turns every integration or close cycle into custom scripting work.
+
+GLAPI inverts that model:
+
+1. **AI operates outside the General Ledger.** External AI agents extract invoices, propose coding, review contracts, match bank/EDI exceptions, and explain close variances. They interact through typed APIs, dry-run previews, and staged approval queues rather than mutating ledger balances directly.
+2. **Operational ERPs run alongside the General Ledger.** Field tools (Procore), BIM/MES, 3PL WMS, EDI VANs, CRM, and payment gateways handle operational execution. **GLAPI owns the Financial Core and Financial Subledgers** so finance teams keep full penny-level drill-down and auditability.
+
+## Responsibility Split
+
+| Domain | Owned by GLAPI (Financial Core) | Kept Alongside (Operational Systems) |
+| :--- | :--- | :--- |
+| **General Ledger** | Chart of Accounts, segments (`subsidiary`, `department`, `class`, `location`, `project`), balanced journal entries, period locks, immutable event store | — |
+| **Receivables & ASC 606** | Customers, invoices, credit memos, cash application, subscriptions, SSP allocation, revenue plans, modifications, deferred revenue & contract assets | CRM/CPQ (Salesforce, HubSpot), checkout & gateways (Stripe), usage metering |
+| **Payables & Spend** | Vendors, PO/receipt/bill 3-way financial match, bill payments, staged bill review queue | Procurement intake, field approvals, corporate card feeds |
+| **Construction & Projects** | Projects, cost codes, budget versions, Schedule of Values (SOV), AIA-style pay apps & retainage, WIP & % complete | Field PM, RFIs, submittals, daily logs (Procore) |
+| **Inventory & Costing** | Item master, UOMs, price lists, lot/serial records, BOM definitions, and financial valuation layers (target) | 3PL / cold-storage WMS scanning, pick/pack/ship, shop-floor MES, BIM |
+| **Multi-Entity & Integrations** | Consolidation groups/rules, elimination scaffolding, `import_staging`, external references | EDI translators, external tax engines, payroll providers |
+
+## Four Guarantees for External AI Agents
+
+External agents are only safe around financial books when the ledger enforces strict boundaries:
+
+<Steps>
+<Step title="Dry-run and preview before posting">
+Agents preview GL debits/credits, accounting period status, and validation errors via preview endpoints (such as `/v1/project-billing/preview`) before committing state.
+</Step>
+
+<Step title="Staged proposals with human or policy approval">
+Uncertain extractions and agent proposals enter review queues (such as Magic Inbox and Pending Documents) with source citations before converting into posted bills or journal entries.
+</Step>
+
+<Step title="Idempotent writes and immutable corrections">
+Financial mutations require an `Idempotency-Key` header so retries never duplicate postings. Posted GL records remain immutable—corrections create explicit reversals and reposts.
+</Step>
+
+<Step title="Unified ontology and discovery">
+Every record type, relationship, lifecycle state, and event name is published in `/v1/ontology`, and documentation is exposed directly via [MCP and Markdown exports](/agents).
+</Step>
+</Steps>
+
+## Next Steps
+
+- Review [Authentication](/authentication) to set up Better Auth sessions or organization-scoped API keys.
+- Explore the four industry patterns in [Use Cases](/use-cases).
+- Plan your NetSuite parallel run in the [NetSuite Sidecar & Mirror Guide](/netsuite-mirror).
