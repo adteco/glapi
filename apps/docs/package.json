@@ -10,7 +10,7 @@
     "preview": "astro preview",
     "typecheck": "astro check && tsc -p worker/tsconfig.json",
     "type-check": "pnpm typecheck",
-    "lint": "nimbus-docs lint",
+    "lint": "if [ ! -f .nimbus/lint.json ]; then pnpm build; fi && nimbus-docs lint",
     "lint:docs": "nimbus-docs lint",
     "lint:docs:fix": "nimbus-docs lint --fix",
     "test": "node --experimental-strip-types --test worker/index.test.ts",
