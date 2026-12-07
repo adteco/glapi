@@ -1,0 +1,50 @@
+/* GLAPI docs palette & brand logo toggle. */
+:root {
+  --nb-content-max: 45rem;
+  --nb-background: #ffffff;
+  --nb-foreground: #0f172a;
+  --nb-card: #ffffff;
+  --nb-muted: #f8fafc;
+  --nb-muted-foreground: #475569;
+  --nb-accent: #f1f5f9;
+  --nb-primary: #0f172a;
+  --nb-primary-foreground: #ffffff;
+  --nb-brand: #0284c7;
+  --nb-ring: #0284c7;
+  --nb-border: #e2e8f0;
+}
+
+[data-mode='dark'] {
+  --nb-background: #090d16;
+  --nb-foreground: #f8fafc;
+  --nb-card: #0f172a;
+  --nb-muted: #0f172a;
+  --nb-muted-foreground: #94a3b8;
+  --nb-accent: #1e293b;
+  --nb-primary: #38bdf8;
+  --nb-primary-foreground: #090d16;
+  --nb-brand: #38bdf8;
+  --nb-ring: #38bdf8;
+  --nb-border: #1e293b;
+}
+
+.glapi-logo {
+  display: inline-flex;
+  width: 102px;
+  height: 24px;
+}
+
+.glapi-logo img {
+  width: 102px;
+  height: 24px;
+  object-fit: contain;
+}
+
+.glapi-logo-dark,
+[data-mode='dark'] .glapi-logo-light {
+  display: none;
+}
+
+[data-mode='dark'] .glapi-logo-dark {
+  display: block;
+}

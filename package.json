@@ -50,7 +50,11 @@
     "test:provision-auth": "node --experimental-strip-types scripts/test/provision-better-auth-test-data.ts",
     "test:betterauth-api": "playwright test --project=betterauth-api",
     "test:betterauth-e2e": "playwright test --project=betterauth-e2e",
-    "test:auth-migration": "pnpm test:provision-auth && pnpm test:karate:auth && pnpm test:betterauth-api"
+    "test:auth-migration": "pnpm test:provision-auth && pnpm test:karate:auth && pnpm test:betterauth-api",
+    "docs:build": "pnpm --filter docs build",
+    "docs:check": "pnpm --filter docs check:generated && pnpm --filter docs typecheck && pnpm --filter docs lint && pnpm --filter docs test",
+    "docs:verify": "node scripts/verify-docs-artifacts.mjs",
+    "docs:smoke:mcp": "node scripts/smoke-docs-mcp.mjs"
   },
   "workspaces": [
     "packages/*",

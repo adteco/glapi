@@ -1,0 +1,40 @@
+---
+title: Authentication
+description: Authenticate with Better Auth sessions or API keys and scope requests to an organization.
+---
+
+GLAPI uses **Better Auth** for interactive user sessions and organization-scoped **API keys** (`x-api-key`) for server-to-server integrations, sync workers, and external AI agents.
+
+## Supported Authentication Methods
+
+| Method | Header / Cookie | Typical Consumer |
+| :--- | :--- | :--- |
+| **API Key (`ApiKeyAuth`)** | `x-api-key: <key>` | Sync workers, ERP connectors, external AI agents, backend services |
+| **Better Auth Session (`BetterAuthSession`)** | Session cookie or `Authorization: Bearer <token>` | Web application, interactive CLI/browser workflows |
+
+<Aside type="note">
+Legacy `/api/*` paths are rewritten cleanly on the Fastify gateway (`/api/auth/*` → `/auth/*`, `/api/trpc/*` → `/trpc/*`, `/api/*` → `/v1/*`). New integrations should target `/auth/*`, `/trpc/*`, and `/v1/*` directly.
+</Aside>
+
+## Required Context Headers
+
+Every tenant-scoped request must identify the active organization, and write requests should include an idempotency key:
+
+| Header | Required | Purpose |
+| :--- | :--- | :--- |
+| `x-organization-id` | Yes (tenant routes) | Scopes database queries and Row-Level Security (RLS) to one organization |
+| `Idempotency-Key` | Required on financial commands | Ensures exact replays return the original result and conflicting payloads return `409` |
+| `Content-Type` | Yes for JSON bodies | `application/json` |
+
+## Example Request
+
+```bash
+curl -X GET "https://api.glapi.net/v1/customers" \
+  -H "x-api-key: $GLAPI_API_KEY" \
+  -H "x-organization-id: $GLAPI_ORG_ID"
+```
+
+## Multi-Tenant Isolation & Actor Attribution
+
+- **Organization & Subsidiary Scoping**: Records belong to an `organizationId` and, for financial transactions, a `subsidiaryId`. Cross-tenant queries are blocked at the service and database context layers.
+- **Audit Lineage**: Mutations record user/actor metadata and emit immutable entries to `event_store` with `correlationId` and `causationId` so human approvals and external agent actions remain distinguishable during audits.

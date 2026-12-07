@@ -1,0 +1,41 @@
+---
+title: Use These Docs with an AI Agent
+description: Connect an MCP client or read LLM indexes, per-page Markdown exports, and OpenAPI 3.1 contracts.
+---
+
+## Connect through MCP
+
+This documentation site exposes a read-only MCP server at **`https://docs.glapi.net/docs/mcp`** using Streamable HTTP. Add this URL in your MCP client's remote server configuration—no authentication token is required. You can also click **Copy MCP URL** at the top of any documentation page.
+
+The MCP server provides two read-only tools:
+
+| Tool | Use |
+| :--- | :--- |
+| `list_pages` | Discover published guides and API reference pages. Follow `nextCursor` to paginate. |
+| `get_page` | Read any page as clean Markdown using a URL returned by `list_pages`. |
+
+These tools read documentation only; they do not access organization ledger records or post transactions.
+
+```json
+{
+  "mcpServers": {
+    "glapi-docs": {
+      "url": "https://docs.glapi.net/docs/mcp"
+    }
+  }
+}
+```
+
+For staging, use `https://staging.glapi.net/docs/mcp`. When running a local Cloudflare Worker build, connect to `http://localhost:3076/docs/mcp`. The discovery card is served at `/docs/mcp/server-card`.
+
+## Documentation for LLMs
+
+- [llms.txt](/llms.txt) — Compact index of every guide and API reference page.
+- [llms-full.txt](/llms-full.txt) — Full published documentation concatenated into one text file.
+- Every documentation page and API reference page includes a **View as Markdown** link (or `.md` suffix).
+
+## OpenAPI 3.1 Contract
+
+Download [openapi.json](/openapi.json) or inspect the [Interactive REST API Reference](/reference/api) (standalone spec at `/docs/reference/api/openapi.json`).
+
+Remember that reading an OpenAPI schema does not grant API access: every live API call requires valid credentials (`BetterAuthSession` or `ApiKeyAuth`) and an `x-organization-id` header. See [Authentication](/authentication) and [API Reference Overview](/api-reference).

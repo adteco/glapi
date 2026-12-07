@@ -1,0 +1,30 @@
+---
+title: Industry Use Cases & Parity Patterns
+description: How GLAPI pairs with operational systems across SaaS, construction, manufacturing, and distribution.
+---
+
+GLAPI is designed to mirror and progressively replace Oracle NetSuite across four distinct operational archetypes—keeping operational workflows *alongside* the ledger while centralizing deterministic accounting inside GLAPI.
+
+<CardGrid>
+  <Card title="SaaS & ASC 606 (Carrot Systems)" href="/use-cases/saas-asc606">
+    Subscriptions, SSP allocation, performance obligations, revenue waterfalls, and contract modifications.
+  </Card>
+  <Card title="Commercial Construction (Noble Construction)" href="/use-cases/construction-projects">
+    Job costing, cost codes, budgets, Schedule of Values, AIA-style pay applications, retainage, and WIP.
+  </Card>
+  <Card title="Design, Manufacturing & Intercompany (BeLit)" href="/use-cases/manufacturing-intercompany">
+    Multi-subsidiary consolidation, intercompany accounting, and manufacturing WIP alongside BIM/MES.
+  </Card>
+  <Card title="Food Import & Wholesale Distribution (Purcell)" href="/use-cases/distribution-supply-chain">
+    Perpetual inventory cost layers, landed cost, lot/FEFO traceability, multi-currency FX, and trade spend.
+  </Card>
+</CardGrid>
+
+## Parity Progression
+
+| Archetype | What Runs Alongside GLAPI | Primary Subledgers in GLAPI | Current Readiness |
+| :--- | :--- | :--- | :--- |
+| **SaaS (ASC 606)** | CRM, Stripe/payment processor, product metering | Subscriptions, SSP, ASC 606 Revenue Plans & Waterfalls, AR | Highest — core engine & schemas implemented |
+| **Commercial Construction** | Procore / field PM, daily logs, payroll | Projects, Budgets, SOV, Pay Apps + Retainage, Project Billing & WIP | High — AR/WIP live; AP subcontracts & retainage planned |
+| **Mfg + A&E + Construction** | BIM/CAD, shop-floor MES, field PM | Multi-Entity Consolidation, Intercompany, Work Order Costing + Construction | Moderate — schemas & stubs in place; live engines in build |
+| **Import & Wholesale Distribution** | 3PL / cold-storage WMS, EDI VAN, freight forwarders | Perpetual Inventory Cost Layers, Landed Cost, Lot/FEFO, FX, Trade Spend | Foundation — catalog/pricing/POs exist; costing & landed cost planned |

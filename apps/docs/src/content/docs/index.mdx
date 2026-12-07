@@ -1,0 +1,36 @@
+---
+title: GLAPI Documentation
+description: AI-friendly General Ledger and financial subledger API built to run alongside your ERP.
+---
+
+GLAPI is an API-first, double-entry General Ledger and financial subledger platform designed so **AI runs outside the ledger** and **operational ERPs run alongside the ledger**.
+
+Use GLAPI first as a live **Sidecar / Mirror** alongside Oracle NetSuite to power external AI close and reconciliation workflows, verify penny-for-penny parity, and cut over subledger by subledger toward a full ERP replacement.
+
+<CardGrid>
+  <Card title="Architecture" href="/architecture">
+    Why deterministic financial truth stays inside GLAPI while AI and operational ERPs sit alongside it.
+  </Card>
+  <Card title="Getting Started" href="/getting-started">
+    Authenticate, scope your organization and subsidiary, and post your first balanced transaction.
+  </Card>
+  <Card title="Use Cases" href="/use-cases">
+    SaaS ASC 606, commercial construction, manufacturing + intercompany, and food import distribution.
+  </Card>
+  <Card title="NetSuite Mirror & Migration" href="/netsuite-mirror">
+    Run GLAPI alongside NetSuite in read-only mirror, parallel verify, and strangler cutover stages.
+  </Card>
+  <Card title="REST API Reference" href="/reference/api">
+    Browse the OpenAPI 3.1 contract, schemas, authentication requirements, and operation examples.
+  </Card>
+  <Card title="Use with AI Agents" href="/agents">
+    Connect via built-in MCP, `llms.txt`, `llms-full.txt`, and per-page Markdown exports.
+  </Card>
+</CardGrid>
+
+## Core Capabilities
+
+- **Deterministic Financial Core**: Double-entry GL postings, open/closed/locked accounting periods, multi-entity subsidiaries, and an immutable `event_store` audit trail.
+- **Financial Subledgers**: Order-to-Cash (O2C), Procure-to-Pay (P2P), ASC 606 subscriptions & revenue schedules, construction projects/SOV/pay apps/WIP, and consolidation scaffolding.
+- **AI-Friendly Contract Layer**: Ontology registry (`/v1/ontology`), idempotent mutations (`Idempotency-Key`), dry-run previews, and staged document review queues (`pending_documents` / Magic Inbox).
+- **Machine-Readable Docs**: Every page is served as Markdown, indexed in `/llms.txt` and `/llms-full.txt`, and exposed through a read-only MCP endpoint at `/docs/mcp`.

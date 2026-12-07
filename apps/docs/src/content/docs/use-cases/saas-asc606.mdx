@@ -1,0 +1,35 @@
+---
+title: SaaS & ASC 606 Revenue Recognition
+description: Subscription lifecycle, SSP allocation, revenue schedules, and contract modifications for SaaS companies.
+---
+
+GLAPI's most mature vertical is **SaaS subscription billing and ASC 606 revenue recognition**—replacing complex NetSuite ARM (Advanced Revenue Management) and SuiteBilling setups while letting your CRM, Stripe checkout, and usage metering run alongside the ledger.
+
+## Boundary: Alongside vs. Inside GLAPI
+
+- **Alongside GLAPI**: Salesforce / HubSpot CRM, CPQ quoting, Stripe payment processing, product entitlement & usage metering.
+- **Inside GLAPI**: Subscriptions & versions, performance obligations, standalone selling price (SSP) allocation, billing schedules, revenue plans & waterfall recognition, contract modifications, deferred revenue, and unbilled AR.
+
+## Core Capabilities Available Today
+
+- **Subscription Management**: Draft, active, suspended, cancelled, and expired lifecycles with versioned line items (`subscriptions`, `subscription_items`, `subscription_versions`).
+- **ASC 606 Five-Step Engine**:
+  - Identify performance obligations (`performance_obligations`) with point-in-time or over-time satisfaction.
+  - Allocate transaction price via SSP evidence and allocation rules (`contract_ssp_allocations`, `ssp_evidence`).
+  - Generate period-by-period recognition schedules (`revenue_schedules`) and post balanced deferred/recognized revenue journal entries (`revenue_journal_entries`).
+- **Contract Modifications & Catch-Up Adjustments**: Handles upgrades, downgrades, and scope/price changes via prospective reallocation or cumulative catch-up (`contract_modifications`, `catch_up_adjustments`).
+- **Forecasting & Analytics**: Revenue waterfall projections and SSP analytics.
+
+## External AI Workflows Enabled
+
+With SaaS contracts mirrored or mastered in GLAPI, external AI agents can safely:
+
+1. **Contract Review**: Compare signed PDF order forms against active subscriptions and flag SSP or start/end date mismatches before posting.
+2. **Close Tie-Out**: Reconcile monthly deferred revenue rollforwards (`Beginning + Billed - Recognized = Ending`) against NetSuite ARM during parallel runs.
+3. **Modification Triage**: Prepare staged contract modification previews for controller sign-off.
+
+## Related Documentation
+
+- [NetSuite Sidecar & Mirror](/netsuite-mirror)
+- [REST API Reference](/reference/api)
+- [SDKs & Clients](/sdks)

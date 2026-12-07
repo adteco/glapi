@@ -1,0 +1,99 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-01/schema",
+  "company": "company-slug",
+  "displayName": "Company Display Name",
+  "netsuiteAccountId": "1234567",
+  "archetype": "saas_asc606 | commercial_gc | mfg_aec_construction | food_import_distribution",
+  "capturedAt": "2026-12-07",
+  "structure": {
+    "oneWorldEnabled": true,
+    "subsidiaries": [
+      {
+        "netsuiteId": "1",
+        "name": "Parent Holding Co",
+        "baseCurrency": "USD",
+        "isElimination": false,
+        "parentId": null
+      }
+    ],
+    "currencies": ["USD"],
+    "multiBookEnabled": false,
+    "accountingBooks": ["Primary Accounting Book"],
+    "fiscalYearEndMonth": 12,
+    "activeSegments": {
+      "departments": true,
+      "classes": true,
+      "locations": true,
+      "customSegments": []
+    }
+  },
+  "installedBundlesAndSuiteApps": [
+    {
+      "name": "Example SuiteApp (e.g. ARM, Procore Connector, SPS Commerce EDI, Avalara)",
+      "bundleId": "",
+      "purpose": ""
+    }
+  ],
+  "externalSystemsAlongsideNetSuite": [
+    {
+      "systemName": "e.g. Stripe, Salesforce, Procore, 3PL WMS, Gusto/ADP",
+      "domain": "CRM | Billing | FieldPM | WMS | EDI | Payroll | Tax | Bank",
+      "integrationMethod": "Celigo | Boomi | RESTlet | Native SuiteApp | CSV"
+    }
+  ],
+  "monthlyTransactionFootprint": [
+    {
+      "transactionType": "CustInvc",
+      "monthlyHeadersAvg": 0,
+      "monthlyLinesAvg": 0,
+      "postsToGl": true
+    }
+  ],
+  "customizationsAndCloseDependencies": {
+    "customRecordTypes": [],
+    "criticalTransactionCustomFields": [],
+    "glAffectingSuiteScripts": [],
+    "criticalMonthEndSavedSearches": []
+  },
+  "verticalSpecificCapabilities": {
+    "saasAsc606": {
+      "enabled": false,
+      "usesArm": false,
+      "usesSuiteBilling": false,
+      "contractModificationPatterns": [],
+      "sspAllocationRules": []
+    },
+    "constructionProjectAccounting": {
+      "enabled": false,
+      "arPayAppsAndRetainage": false,
+      "apSubcontractsAndRetainage": false,
+      "complianceHoldsCoiLienWaivers": false,
+      "wipCieBieMethod": ""
+    },
+    "manufacturingAndIntercompany": {
+      "enabled": false,
+      "usesWorkOrdersAndBoms": false,
+      "costingMethod": "",
+      "intercompanyTransactionTypes": [],
+      "eliminationRules": []
+    },
+    "distributionAndSupplyChain": {
+      "enabled": false,
+      "inventoryCostingMethod": "",
+      "lotAndExpirationTracking": false,
+      "fefoOrCatchWeight": false,
+      "inboundShipmentsAndLandedCost": false,
+      "ediTransactionSets": [],
+      "rebatesBillbacksBrokerCommissions": false
+    }
+  },
+  "firstExternalAiAgentUseCases": [
+    "Month-end close tie-out and variance explanation",
+    "AP vendor bill coding and PO/receipt matching proposal"
+  ],
+  "mirrorCutoverOrder": [
+    "1. MIRROR_READ_ONLY (GL + Trial Balance + Reporting)",
+    "2. PARALLEL_VERIFY (Primary Subledger)",
+    "3. SYSTEM_OF_RECORD (Cutover by subledger)"
+  ]
+}

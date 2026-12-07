@@ -1,0 +1,83 @@
+---
+title: Getting Started
+description: Authenticate with GLAPI, scope your organization context, and make your first API calls.
+---
+
+This guide walks through connecting to the GLAPI Fastify API (`/v1/*` and `/trpc`), scoping your organization context, and creating your first master and transactional records.
+
+## Prerequisites
+
+- A GLAPI organization and user account (or an organization-scoped API key).
+- Your API base URL:
+  - **Local development**: `http://localhost:3031`
+  - **Staging**: `https://staging-api.glapi.net`
+  - **Production**: `https://api.glapi.net`
+
+<Steps>
+<Step title="Configure your credentials">
+Store your API key and organization ID in environment variables rather than hardcoding them:
+
+```bash
+export GLAPI_BASE_URL="https://api.glapi.net"
+export GLAPI_API_KEY="your_api_key_here"
+export GLAPI_ORG_ID="your_organization_uuid"
+```
+</Step>
+
+<Step title="Verify connectivity and ontology discovery">
+Fetch the health check and inspect the published ontology version:
+
+<Tabs>
+<TabItem label="cURL">
+```bash
+curl -sS "$GLAPI_BASE_URL/health"
+curl -sS "$GLAPI_BASE_URL/v1/ontology/version" \
+  -H "x-api-key: $GLAPI_API_KEY" \
+  -H "x-organization-id: $GLAPI_ORG_ID"
+```
+</TabItem>
+<TabItem label="TypeScript">
+```typescript
+const baseUrl = process.env.GLAPI_BASE_URL!;
+const headers = {
+  'x-api-key': process.env.GLAPI_API_KEY!,
+  'x-organization-id': process.env.GLAPI_ORG_ID!,
+  'Content-Type': 'application/json',
+};
+
+const ontology = await fetch(`${baseUrl}/v1/ontology/version`, { headers }).then((r) =>
+  r.json()
+);
+console.log(ontology);
+```
+</TabItem>
+</Tabs>
+</Step>
+
+<Step title="Create a customer with an idempotency key">
+Pass `Idempotency-Key` on write operations so external agents and sync workers can safely retry requests:
+
+```bash
+curl -X POST "$GLAPI_BASE_URL/v1/customers" \
+  -H "x-api-key: $GLAPI_API_KEY" \
+  -H "x-organization-id: $GLAPI_ORG_ID" \
+  -H "Idempotency-Key: cust-seed-001" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "companyName": "Carrot Systems Inc.",
+    "contactEmail": "ap@carrotsystems.example",
+    "status": "active"
+  }'
+```
+</Step>
+
+<Step title="Explore the TypeScript tRPC client or OpenAPI reference">
+If your service runs in TypeScript, you can call the typed `/trpc` router directly—see [SDKs & Clients](/sdks). For REST consumers and external agents, inspect all operations in the [REST API Reference](/reference/api).
+</Step>
+</Steps>
+
+## Next Steps
+
+- [Authentication](/authentication) — Learn how Better Auth sessions, API keys, and `x-organization-id` scoping work.
+- [Ontology & Extensibility](/ontology-and-extensions) — Discover records, saved searches, custom fields, and custom records.
+- [NetSuite Sidecar & Mirror](/netsuite-mirror) — Connect an existing NetSuite instance in read-only mirror mode.

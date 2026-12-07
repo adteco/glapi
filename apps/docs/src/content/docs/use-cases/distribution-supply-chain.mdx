@@ -1,0 +1,22 @@
+---
+title: Import & Wholesale Distribution
+description: Perpetual inventory cost layers, landed cost, lot traceability, FX, and trade spend alongside 3PL WMS and EDI.
+---
+
+High-volume food importers and wholesale distributors rely heavily on external 3PL/cold-storage warehouses, ocean freight forwarders, and retail EDI networks. Under GLAPI's architecture, **WMS scanning and EDI translation remain alongside the ledger**, while GLAPI maintains financial inventory valuation, landed cost, and trade spend accruals.
+
+## Boundary: Alongside vs. Inside GLAPI
+
+- **Alongside GLAPI**: 3PL / cold-storage WMS (`940`/`945`/`944`/`846`), EDI VANs (`850`/`855`/`856`/`810`/`812`/`820`), and freight forwarding / customs brokers.
+- **Inside GLAPI**: Item catalog, UOM conversions, multi-tier price lists, POs/receipts/vendor bills, sales orders/invoices, perpetual inventory cost layers, landed cost capitalization, FX revaluation, and rebate/deduction/commission accounting.
+
+## What Exists Today vs. Planned Parity
+
+| Capability | Current Status | Planned Parity Work |
+| :--- | :--- | :--- |
+| **Catalog, Pricing & UOM** | Matrix items, UOMs, `price_lists` with quantity breaks & warehouse pricing, `vendor_items` | Catch-weight (case vs. net lb/kg) dual-UOM pricing & costing |
+| **Procurement & Orders** | `purchase_orders`, receipts, `vendor_bills` (3-way match states), `sales_orders`, `invoices` | Credit limit holds, EDI event ingestion, high-volume lockbox cash app |
+| **Inventory Valuation & Costing** | Basic lot/serial tables (`lot_numbers`, `serial_numbers`); inventory UI pages currently stubbed | Real-time location/bin balances (`on_hand`, `committed`, `available`, `in_transit`) and FIFO / Lot-Specific / Weighted Avg cost layers driving COGS JEs |
+| **Inbound Shipments & Landed Cost** | Not yet implemented | Container/in-transit cutoff tracking and freight/duty/tariff/drayage allocation across receipt lines |
+| **Lot-by-Location & FEFO** | Org/item-level lot records | Warehouse/location/bin scoping, QA quarantine holds, FEFO allocation, and recall traceability |
+| **Multi-Currency FX & Trade Spend** | Currency codes & `exchange_rate` columns on transactions | Daily spot rate table, realized FX gain/loss, period-end unrealized FX reval, and deductions/rebates/broker commissions |
