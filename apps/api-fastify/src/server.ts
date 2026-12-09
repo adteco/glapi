@@ -15,6 +15,7 @@ import { registerOntologyRoutes } from './ontology-routes';
 import { generateRuntimeOpenApiSpec } from './openapi';
 import { registerSavedSearchRoutes } from './saved-search-routes';
 import { registerProjectAccountingRoutes } from './project-accounting-routes';
+import { registerNetSuiteMirrorRoutes } from './netsuite-mirror-routes';
 
 export async function buildServer(): Promise<FastifyInstance> {
   const server = Fastify({
@@ -159,6 +160,7 @@ export async function buildServer(): Promise<FastifyInstance> {
     await protectedApi.register(registerCustomRecordRoutes);
     await protectedApi.register(registerSavedSearchRoutes);
     await protectedApi.register(registerProjectAccountingRoutes);
+    await protectedApi.register(registerNetSuiteMirrorRoutes);
 
     await protectedApi.register(fastifyTRPCPlugin, {
       prefix: '/trpc',
