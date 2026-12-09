@@ -142,3 +142,6 @@ export * from './pending-documents-service';
 
 // Document Conversion
 export * from './document-conversion-service';
+
+// NetSuite Read-Only Mirror & Tie-Out Engine
+export * from './netsuite-mirror';

@@ -10,11 +10,14 @@ import {
 } from '@glapi/types/custom-fields';
 import { resolveRequestUser } from './auth';
 import {
-  customFieldOrganizationStore,
-  listCustomFieldDefinitionsForOrganization,
+  getDefaultCustomFieldStore,
   resetCustomFieldStore,
+  type CustomFieldStore,
 } from './custom-field-store';
-import { listCustomRecordTypesForOrganization } from './custom-record-store';
+import {
+  getDefaultCustomRecordStore,
+  type CustomRecordStore,
+} from './custom-record-store';
 
 type CustomFieldRouteUser = {
   entityId?: string;
@@ -22,8 +25,10 @@ type CustomFieldRouteUser = {
   role?: 'user' | 'admin' | string;
 };
 
-type CustomFieldRouteOptions = {
+export type CustomFieldRouteOptions = {
   resolveUser?: (request: FastifyRequest) => Promise<CustomFieldRouteUser>;
+  store?: CustomFieldStore;
+  customRecordStore?: CustomRecordStore;
 };
 
 type CustomFieldParams = {
@@ -59,14 +64,6 @@ function sendError(
   });
 }
 
-function listDefinitions(user: CustomFieldRouteUser): CustomFieldDefinition[] {
-  return listCustomFieldDefinitionsForOrganization(user.organizationId);
-}
-
-function customRecordKeys(user: CustomFieldRouteUser): string[] {
-  return listCustomRecordTypesForOrganization(user.organizationId).map((recordType) => recordType.recordKey);
-}
-
 export function resetCustomFieldStoreForTests(): void {
   resetCustomFieldStore();
 }
@@ -76,36 +73,43 @@ export async function registerCustomFieldRoutes(
   options: CustomFieldRouteOptions = {},
 ): Promise<void> {
   const getUser = options.resolveUser ?? resolveRequestUser;
+  const store = options.store ?? getDefaultCustomFieldStore();
+  const customRecordStore = options.customRecordStore ?? getDefaultCustomRecordStore();
+
+  const listDefinitions = (user: CustomFieldRouteUser): Promise<CustomFieldDefinition[]> =>
+    store.list(user.organizationId);
+
+  const customRecordKeys = async (user: CustomFieldRouteUser): Promise<string[]> => {
+    const types = await customRecordStore.listTypes(user.organizationId);
+    return types.map((recordType) => recordType.recordKey);
+  };
 
   server.get<{ Querystring: CustomFieldListQuery }>(
     '/v1/custom-field-definitions',
     async (request) => {
       const user = await getUser(request);
-      const definitions = listDefinitions(user).filter((definition) => {
-        if (request.query.recordKey && definition.recordKey !== request.query.recordKey) {
-          return false;
-        }
-
-        if (request.query.lifecycle && definition.lifecycle !== request.query.lifecycle) {
-          return false;
-        }
-
-        return true;
+      const definitions = await store.list(user.organizationId, {
+        recordKey: request.query.recordKey,
+        lifecycle: request.query.lifecycle,
       });
 
       return {
         count: definitions.length,
         customFieldDefinitions: definitions,
       };
-    }
+    },
   );
 
   server.post('/v1/custom-field-definitions/validate', async (request) => {
     const user = await getUser(request);
+    const [existingDefinitions, keys] = await Promise.all([
+      listDefinitions(user),
+      customRecordKeys(user),
+    ]);
     return validateCustomFieldDefinition(
       request.body,
-      listDefinitions(user),
-      { customRecordKeys: customRecordKeys(user) },
+      existingDefinitions,
+      { customRecordKeys: keys },
     );
   });
 
@@ -116,7 +120,7 @@ export async function registerCustomFieldRoutes(
       return sendError(reply, 400, 'BAD_REQUEST', 'Invalid custom field values payload', parsed.error.flatten());
     }
 
-    return validateCustomFieldValues(parsed.data, listDefinitions(user));
+    return validateCustomFieldValues(parsed.data, await listDefinitions(user));
   });
 
   server.post('/v1/custom-field-definitions', async (request, reply) => {
@@ -130,11 +134,14 @@ export async function registerCustomFieldRoutes(
       return sendError(reply, 400, 'BAD_REQUEST', 'Invalid custom field definition payload', parsed.error.flatten());
     }
 
-    const existingDefinitions = listDefinitions(user);
+    const [existingDefinitions, keys] = await Promise.all([
+      listDefinitions(user),
+      customRecordKeys(user),
+    ]);
     const validation = validateCustomFieldDefinition(
       parsed.data,
       existingDefinitions,
-      { customRecordKeys: customRecordKeys(user) },
+      { customRecordKeys: keys },
     );
     if (!validation.valid) {
       return sendError(reply, 422, 'VALIDATION_FAILED', 'Custom field definition is invalid', validation.issues);
@@ -150,21 +157,21 @@ export async function registerCustomFieldRoutes(
       updatedAt: now,
     };
 
-    customFieldOrganizationStore(user.organizationId).set(definition.id, definition);
-    return reply.status(201).send({ customFieldDefinition: definition });
+    const created = await store.create(user.organizationId, definition);
+    return reply.status(201).send({ customFieldDefinition: created });
   });
 
   server.get<{ Params: CustomFieldParams }>(
     '/v1/custom-field-definitions/:id',
     async (request, reply) => {
       const user = await getUser(request);
-      const definition = customFieldOrganizationStore(user.organizationId).get(request.params.id);
+      const definition = await store.getById(user.organizationId, request.params.id);
       if (!definition) {
         return sendError(reply, 404, 'NOT_FOUND', `Custom field definition "${request.params.id}" was not found`);
       }
 
       return { customFieldDefinition: definition };
-    }
+    },
   );
 
   server.put<{ Params: CustomFieldParams }>(
@@ -175,8 +182,7 @@ export async function registerCustomFieldRoutes(
         return sendError(reply, 403, 'FORBIDDEN', 'Only admins can update custom field definitions');
       }
 
-      const store = customFieldOrganizationStore(user.organizationId);
-      const existing = store.get(request.params.id);
+      const existing = await store.getById(user.organizationId, request.params.id);
       if (!existing) {
         return sendError(reply, 404, 'NOT_FOUND', `Custom field definition "${request.params.id}" was not found`);
       }
@@ -190,24 +196,30 @@ export async function registerCustomFieldRoutes(
         ...existing,
         ...parsed.data,
       };
-      const existingDefinitions = listDefinitions(user).filter((definition) => definition.id !== existing.id);
+      const [allDefinitions, keys] = await Promise.all([
+        listDefinitions(user),
+        customRecordKeys(user),
+      ]);
+      const existingDefinitions = allDefinitions.filter((definition) => definition.id !== existing.id);
       const validation = validateCustomFieldDefinition(
         candidate,
         existingDefinitions,
-        { customRecordKeys: customRecordKeys(user) },
+        { customRecordKeys: keys },
       );
       if (!validation.valid) {
         return sendError(reply, 422, 'VALIDATION_FAILED', 'Custom field definition is invalid', validation.issues);
       }
 
-      const updated: CustomFieldDefinition = {
+      const updated = await store.update(user.organizationId, existing.id, {
         ...candidate,
         updatedAt: new Date().toISOString(),
-      };
-      store.set(updated.id, updated);
+      });
+      if (!updated) {
+        return sendError(reply, 404, 'NOT_FOUND', `Custom field definition "${request.params.id}" was not found`);
+      }
 
       return { customFieldDefinition: updated };
-    }
+    },
   );
 
   server.delete<{ Params: CustomFieldParams }>(
@@ -218,13 +230,12 @@ export async function registerCustomFieldRoutes(
         return sendError(reply, 403, 'FORBIDDEN', 'Only admins can delete custom field definitions');
       }
 
-      const store = customFieldOrganizationStore(user.organizationId);
-      if (!store.has(request.params.id)) {
+      const deleted = await store.delete(user.organizationId, request.params.id);
+      if (!deleted) {
         return sendError(reply, 404, 'NOT_FOUND', `Custom field definition "${request.params.id}" was not found`);
       }
 
-      store.delete(request.params.id);
       return reply.status(204).send();
-    }
+    },
   );
 }

@@ -169,6 +169,9 @@ import * as pendingDocumentsSchemas from './pending-documents';
 // Magic Inbox Configuration schemas
 import * as magicInboxConfigSchemas from './magic-inbox-config';
 
+// Ontology & Extensibility schemas (custom fields, custom records, saved searches)
+import * as ontologyExtensibilitySchemas from './ontology-extensibility';
+
 // Temporarily comment out GL tables to test
 import * as testGl from './test-gl';
 
@@ -312,6 +315,8 @@ export const schema = {
   ...pendingDocumentsSchemas,
   // Magic Inbox Configuration schemas
   ...magicInboxConfigSchemas,
+  // Ontology & Extensibility schemas
+  ...ontologyExtensibilitySchemas,
 };
 
 // Re-export specific types from new schemas
@@ -1324,3 +1329,39 @@ export type {
   MagicInboxBillingRecord,
   MagicInboxTestResult,
 } from './magic-inbox-config';
+
+// Re-export Ontology & Extensibility schemas
+export {
+  customFieldDefinitions,
+  customRecordTypes,
+  customRecords,
+  savedSearches,
+  customFieldLifecycleEnum,
+  customFieldPlacementEnum,
+  customRecordLifecycleEnum,
+  customRecordInstanceLifecycleEnum,
+  savedSearchVisibilityEnum,
+  customFieldDefinitionsRelations,
+  customRecordTypesRelations,
+  customRecordsRelations,
+  savedSearchesRelations,
+} from './ontology-extensibility';
+export type {
+  CustomFieldDefinitionRow,
+  NewCustomFieldDefinitionRow,
+  CustomRecordTypeRow,
+  NewCustomRecordTypeRow,
+  CustomRecordRow,
+  NewCustomRecordRow,
+  SavedSearchRow,
+  NewSavedSearchRow,
+  CustomFieldValidationRuleJson,
+  CustomFieldPermissionJson,
+  CustomFieldUiJson,
+  CustomRecordFieldValidationRuleJson,
+  CustomRecordFieldDefinitionJson,
+  CustomRecordRelationshipJson,
+  CustomRecordPermissionJson,
+  CustomRecordNumberingJson,
+  SavedSearchDefinitionJson,
+} from './ontology-extensibility';

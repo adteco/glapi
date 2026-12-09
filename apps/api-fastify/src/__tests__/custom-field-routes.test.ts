@@ -1,9 +1,10 @@
 import Fastify from 'fastify';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   registerCustomFieldRoutes,
   resetCustomFieldStoreForTests,
 } from '../custom-field-routes';
+import { PostgresCustomFieldStore } from '../custom-field-store';
 
 const adminUser = {
   entityId: '00000000-0000-0000-0000-000000000001',
@@ -148,5 +149,77 @@ describe('custom field routes', () => {
     });
 
     expect(deleteResponse.statusCode).toBe(204);
+  });
+
+  it('delegates CRUD to injected PostgresCustomFieldStore backed by the database repository', async () => {
+    const persisted: any[] = [];
+    const mockRepo = {
+      listCustomFieldDefinitions: vi.fn(async (orgId: string, filters?: any) =>
+        persisted.filter(
+          (row) =>
+            row.organizationId === orgId &&
+            (!filters?.recordKey || row.recordKey === filters.recordKey),
+        ),
+      ),
+      getCustomFieldDefinitionById: vi.fn(async (orgId: string, id: string) =>
+        persisted.find((row) => row.organizationId === orgId && row.id === id) ?? null,
+      ),
+      createCustomFieldDefinition: vi.fn(async (orgId: string, input: any) => {
+        const now = new Date().toISOString();
+        const row = {
+          id: input.id,
+          organizationId: orgId,
+          ...input,
+          createdAt: now,
+          updatedAt: now,
+        };
+        persisted.push(row);
+        return row;
+      }),
+      updateCustomFieldDefinition: vi.fn(async (orgId: string, id: string, patch: any) => {
+        const idx = persisted.findIndex((row) => row.organizationId === orgId && row.id === id);
+        if (idx === -1) return null;
+        persisted[idx] = { ...persisted[idx], ...patch, updatedAt: new Date().toISOString() };
+        return persisted[idx];
+      }),
+      deleteCustomFieldDefinition: vi.fn(async (orgId: string, id: string) => {
+        const idx = persisted.findIndex((row) => row.organizationId === orgId && row.id === id);
+        if (idx === -1) return false;
+        persisted.splice(idx, 1);
+        return true;
+      }),
+    };
+
+    const server = Fastify();
+    await server.register(registerCustomFieldRoutes, {
+      resolveUser: async () => adminUser,
+      store: new PostgresCustomFieldStore(mockRepo),
+    });
+
+    const createRes = await server.inject({
+      method: 'POST',
+      url: '/v1/custom-field-definitions',
+      payload: regionField,
+    });
+    expect(createRes.statusCode).toBe(201);
+    expect(mockRepo.createCustomFieldDefinition).toHaveBeenCalledWith(
+      'org_123',
+      expect.objectContaining({ recordKey: 'customer', fieldKey: 'customerRegion' }),
+    );
+
+    const id = createRes.json().customFieldDefinition.id;
+    const getRes = await server.inject({
+      method: 'GET',
+      url: `/v1/custom-field-definitions/${id}`,
+    });
+    expect(getRes.statusCode).toBe(200);
+    expect(getRes.json().customFieldDefinition.id).toBe(id);
+
+    const delRes = await server.inject({
+      method: 'DELETE',
+      url: `/v1/custom-field-definitions/${id}`,
+    });
+    expect(delRes.statusCode).toBe(204);
+    expect(mockRepo.deleteCustomFieldDefinition).toHaveBeenCalledWith('org_123', id);
   });
 });

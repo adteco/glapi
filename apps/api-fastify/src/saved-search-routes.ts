@@ -1,5 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
+import { ONTOLOGY_REGISTRY, type OntologyRegistry } from '@glapi/types/ontology';
+import { compileCustomRecordOntologyRecord } from '@glapi/types/custom-records';
 import {
   compileSavedSearchQueryPlan,
   createSavedSearchSchema,
@@ -8,8 +10,19 @@ import {
   updateSavedSearchSchema,
   validateSavedSearchDefinition,
   type SavedSearch,
+  type SavedSearchQueryPlan,
 } from '@glapi/types/saved-searches';
+import { SavedSearchExecutionError } from '@glapi/database';
 import { resolveRequestUser } from './auth';
+import {
+  getDefaultCustomRecordStore,
+  type CustomRecordStore,
+} from './custom-record-store';
+import {
+  getDefaultSavedSearchStore,
+  resetSavedSearchStore,
+  type SavedSearchStore,
+} from './saved-search-store';
 
 type SavedSearchRouteUser = {
   entityId?: string;
@@ -17,8 +30,10 @@ type SavedSearchRouteUser = {
   role?: 'user' | 'admin' | string;
 };
 
-type SavedSearchRouteOptions = {
+export type SavedSearchRouteOptions = {
   resolveUser?: (request: FastifyRequest) => Promise<SavedSearchRouteUser>;
+  store?: SavedSearchStore;
+  customRecordStore?: CustomRecordStore;
 };
 
 type SavedSearchParams = {
@@ -30,16 +45,7 @@ type SavedSearchListQuery = {
   visibility?: string;
 };
 
-const savedSearchStore = new Map<string, Map<string, SavedSearch>>();
-
-function organizationStore(organizationId: string): Map<string, SavedSearch> {
-  let store = savedSearchStore.get(organizationId);
-  if (!store) {
-    store = new Map<string, SavedSearch>();
-    savedSearchStore.set(organizationId, store);
-  }
-  return store;
-}
+const VALID_EXECUTION_MODES = new Set(['plan', 'planned', 'execute', 'executed']);
 
 function actorId(user: SavedSearchRouteUser): string {
   return String(user.entityId ?? 'system');
@@ -71,14 +77,33 @@ function canWrite(search: SavedSearch, user: SavedSearchRouteUser): boolean {
   return search.createdBy === actorId(user) || user.role === 'admin';
 }
 
-function visibleSearches(user: SavedSearchRouteUser): SavedSearch[] {
-  return Array.from(organizationStore(user.organizationId).values())
-    .filter((search) => canRead(search, user))
-    .sort((a, b) => a.name.localeCompare(b.name));
+function parseExecutionMode(rawBody: unknown): {
+  valid: boolean;
+  execute: boolean;
+  raw?: unknown;
+} {
+  if (!rawBody || typeof rawBody !== 'object') {
+    return { valid: true, execute: false };
+  }
+
+  const record = rawBody as Record<string, unknown>;
+  const rawMode = record.executionMode ?? record.mode;
+  if (rawMode === undefined) {
+    return { valid: true, execute: false };
+  }
+
+  if (typeof rawMode !== 'string' || !VALID_EXECUTION_MODES.has(rawMode)) {
+    return { valid: false, execute: false, raw: rawMode };
+  }
+
+  return {
+    valid: true,
+    execute: rawMode === 'execute' || rawMode === 'executed',
+  };
 }
 
 export function resetSavedSearchStoreForTests(): void {
-  savedSearchStore.clear();
+  resetSavedSearchStore();
 }
 
 export async function registerSavedSearchRoutes(
@@ -86,60 +111,143 @@ export async function registerSavedSearchRoutes(
   options: SavedSearchRouteOptions = {},
 ): Promise<void> {
   const getUser = options.resolveUser ?? resolveRequestUser;
+  const store = options.store ?? getDefaultSavedSearchStore();
+  const customRecordStore = options.customRecordStore ?? getDefaultCustomRecordStore();
+
+  const buildRegistryForOrg = async (organizationId: string): Promise<OntologyRegistry> => {
+    const customTypes = await customRecordStore.listTypes(organizationId);
+    const activeTypes = customTypes.filter((recordType) => recordType.lifecycle !== 'deprecated');
+    if (activeTypes.length === 0) {
+      return ONTOLOGY_REGISTRY;
+    }
+
+    return {
+      version: ONTOLOGY_REGISTRY.version,
+      records: [
+        ...ONTOLOGY_REGISTRY.records,
+        ...activeTypes.map(compileCustomRecordOntologyRecord),
+      ],
+    };
+  };
+
+  const executeOrPlan = async (
+    reply: FastifyReply,
+    organizationId: string,
+    plan: SavedSearchQueryPlan,
+    page: number,
+    parameters: Record<string, unknown>,
+    shouldExecute: boolean,
+  ) => {
+    if (!shouldExecute) {
+      return {
+        executionMode: 'planned' as const,
+        executed: false,
+        plan,
+        queryPlan: plan,
+        rows: [],
+        page,
+        pageSize: plan.pageSize,
+        totalRows: 0,
+        totalCount: 0,
+      };
+    }
+
+    try {
+      const result = await store.executePlan(organizationId, plan, {
+        page,
+        pageSize: plan.pageSize,
+        parameters,
+      });
+
+      return {
+        executionMode: 'executed' as const,
+        executed: true,
+        plan: result.queryPlan,
+        queryPlan: result.queryPlan,
+        rows: result.rows,
+        page: result.page,
+        pageSize: result.pageSize,
+        totalRows: result.totalCount,
+        totalCount: result.totalCount,
+      };
+    } catch (error) {
+      if (error instanceof SavedSearchExecutionError) {
+        return sendError(reply, 422, error.code, error.message);
+      }
+      throw error;
+    }
+  };
 
   server.get<{ Querystring: SavedSearchListQuery }>(
     '/v1/saved-searches',
     async (request) => {
       const user = await getUser(request);
-      const searches = visibleSearches(user).filter((search) => {
-        if (request.query.recordKey && search.definition.recordKey !== request.query.recordKey) {
-          return false;
-        }
-
-        if (request.query.visibility && search.visibility !== request.query.visibility) {
-          return false;
-        }
-
-        return true;
+      const searches = await store.list(user.organizationId, {
+        recordKey: request.query.recordKey,
+        visibility: request.query.visibility,
+        actorId: actorId(user),
       });
 
       return {
         count: searches.length,
         savedSearches: searches,
       };
-    }
+    },
   );
 
   server.post('/v1/saved-searches/validate', async (request) => {
+    const user = await getUser(request);
+    const registry = await buildRegistryForOrg(user.organizationId);
     const body = request.body as { definition?: unknown };
-    return validateSavedSearchDefinition(body.definition ?? body);
+    return validateSavedSearchDefinition(body.definition ?? body, registry);
   });
 
   server.post('/v1/saved-searches/run', async (request, reply) => {
-    const body = runSavedSearchSchema.safeParse(request.body ?? {});
-    if (!body.success || !body.data.definition) {
-      return sendError(reply, 400, 'BAD_REQUEST', 'A saved search definition is required', body.success ? undefined : body.error.flatten());
+    const user = await getUser(request);
+    const modeCheck = parseExecutionMode(request.body);
+    if (!modeCheck.valid) {
+      return sendError(
+        reply,
+        400,
+        'BAD_REQUEST',
+        `Invalid executionMode "${String(modeCheck.raw)}". Expected "plan", "planned", "execute", or "executed".`,
+      );
     }
 
-    const validation = validateSavedSearchDefinition(body.data.definition);
+    const body = runSavedSearchSchema.safeParse(request.body ?? {});
+    if (!body.success || !body.data.definition) {
+      return sendError(
+        reply,
+        400,
+        'BAD_REQUEST',
+        'A saved search definition is required',
+        body.success ? undefined : body.error.flatten(),
+      );
+    }
+
+    const registry = await buildRegistryForOrg(user.organizationId);
+    const validation = validateSavedSearchDefinition(body.data.definition, registry);
     if (!validation.valid) {
       return sendError(reply, 422, 'VALIDATION_FAILED', 'Saved search definition is invalid', validation.issues);
     }
 
     const definition = savedSearchDefinitionSchema.parse(body.data.definition);
-    const plan = compileSavedSearchQueryPlan({
-      ...definition,
-      pageSize: body.data.pageSize ?? definition.pageSize,
-    });
+    const plan = compileSavedSearchQueryPlan(
+      {
+        ...definition,
+        pageSize: body.data.pageSize ?? definition.pageSize,
+      },
+      registry,
+    );
 
-    return {
-      executionMode: 'planned',
+    return executeOrPlan(
+      reply,
+      user.organizationId,
       plan,
-      rows: [],
-      page: body.data.page,
-      pageSize: plan.pageSize,
-      totalRows: 0,
-    };
+      body.data.page,
+      body.data.parameters,
+      modeCheck.execute,
+    );
   });
 
   server.post('/v1/saved-searches', async (request, reply) => {
@@ -153,7 +261,8 @@ export async function registerSavedSearchRoutes(
       return sendError(reply, 403, 'FORBIDDEN', 'Only admins can create system saved searches');
     }
 
-    const validation = validateSavedSearchDefinition(parsed.data.definition);
+    const registry = await buildRegistryForOrg(user.organizationId);
+    const validation = validateSavedSearchDefinition(parsed.data.definition, registry);
     if (!validation.valid) {
       return sendError(reply, 422, 'VALIDATION_FAILED', 'Saved search definition is invalid', validation.issues);
     }
@@ -171,29 +280,28 @@ export async function registerSavedSearchRoutes(
       updatedAt: now,
     };
 
-    organizationStore(user.organizationId).set(savedSearch.id, savedSearch);
-    return reply.status(201).send({ savedSearch });
+    const created = await store.create(user.organizationId, savedSearch);
+    return reply.status(201).send({ savedSearch: created });
   });
 
   server.get<{ Params: SavedSearchParams }>(
     '/v1/saved-searches/:id',
     async (request, reply) => {
       const user = await getUser(request);
-      const savedSearch = organizationStore(user.organizationId).get(request.params.id);
+      const savedSearch = await store.getById(user.organizationId, request.params.id);
       if (!savedSearch || !canRead(savedSearch, user)) {
         return sendError(reply, 404, 'NOT_FOUND', `Saved search "${request.params.id}" was not found`);
       }
 
       return { savedSearch };
-    }
+    },
   );
 
   server.put<{ Params: SavedSearchParams }>(
     '/v1/saved-searches/:id',
     async (request, reply) => {
       const user = await getUser(request);
-      const store = organizationStore(user.organizationId);
-      const existing = store.get(request.params.id);
+      const existing = await store.getById(user.organizationId, request.params.id);
       if (!existing || !canRead(existing, user)) {
         return sendError(reply, 404, 'NOT_FOUND', `Saved search "${request.params.id}" was not found`);
       }
@@ -212,29 +320,31 @@ export async function registerSavedSearchRoutes(
       }
 
       const nextDefinition = parsed.data.definition ?? existing.definition;
-      const validation = validateSavedSearchDefinition(nextDefinition);
+      const registry = await buildRegistryForOrg(user.organizationId);
+      const validation = validateSavedSearchDefinition(nextDefinition, registry);
       if (!validation.valid) {
         return sendError(reply, 422, 'VALIDATION_FAILED', 'Saved search definition is invalid', validation.issues);
       }
 
-      const updated: SavedSearch = {
+      const updated = await store.update(user.organizationId, existing.id, {
         ...existing,
         ...parsed.data,
         definition: nextDefinition,
         updatedAt: new Date().toISOString(),
-      };
-      store.set(updated.id, updated);
+      });
+      if (!updated) {
+        return sendError(reply, 404, 'NOT_FOUND', `Saved search "${request.params.id}" was not found`);
+      }
 
       return { savedSearch: updated };
-    }
+    },
   );
 
   server.delete<{ Params: SavedSearchParams }>(
     '/v1/saved-searches/:id',
     async (request, reply) => {
       const user = await getUser(request);
-      const store = organizationStore(user.organizationId);
-      const existing = store.get(request.params.id);
+      const existing = await store.getById(user.organizationId, request.params.id);
       if (!existing || !canRead(existing, user)) {
         return sendError(reply, 404, 'NOT_FOUND', `Saved search "${request.params.id}" was not found`);
       }
@@ -243,18 +353,28 @@ export async function registerSavedSearchRoutes(
         return sendError(reply, 403, 'FORBIDDEN', 'You cannot delete this saved search');
       }
 
-      store.delete(request.params.id);
+      await store.delete(user.organizationId, request.params.id);
       return reply.status(204).send();
-    }
+    },
   );
 
   server.post<{ Params: SavedSearchParams }>(
     '/v1/saved-searches/:id/run',
     async (request, reply) => {
       const user = await getUser(request);
-      const savedSearch = organizationStore(user.organizationId).get(request.params.id);
+      const savedSearch = await store.getById(user.organizationId, request.params.id);
       if (!savedSearch || !canRead(savedSearch, user)) {
         return sendError(reply, 404, 'NOT_FOUND', `Saved search "${request.params.id}" was not found`);
+      }
+
+      const modeCheck = parseExecutionMode(request.body);
+      if (!modeCheck.valid) {
+        return sendError(
+          reply,
+          400,
+          'BAD_REQUEST',
+          `Invalid executionMode "${String(modeCheck.raw)}". Expected "plan", "planned", "execute", or "executed".`,
+        );
       }
 
       const body = runSavedSearchSchema.safeParse(request.body ?? {});
@@ -262,20 +382,21 @@ export async function registerSavedSearchRoutes(
         return sendError(reply, 400, 'BAD_REQUEST', 'Invalid run payload', body.error.flatten());
       }
 
+      const registry = await buildRegistryForOrg(user.organizationId);
       const definition = {
         ...savedSearch.definition,
         pageSize: body.data.pageSize ?? savedSearch.definition.pageSize,
       };
-      const plan = compileSavedSearchQueryPlan(definition);
+      const plan = compileSavedSearchQueryPlan(definition, registry);
 
-      return {
-        executionMode: 'planned',
+      return executeOrPlan(
+        reply,
+        user.organizationId,
         plan,
-        rows: [],
-        page: body.data.page,
-        pageSize: plan.pageSize,
-        totalRows: 0,
-      };
-    }
+        body.data.page,
+        body.data.parameters,
+        modeCheck.execute,
+      );
+    },
   );
 }
