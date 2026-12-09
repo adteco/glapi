@@ -134,6 +134,9 @@ export * from './purchase-order-repository';
 export * from './purchase-order-line-repository';
 export * from './purchase-order-receipt-repository';
 
+// Export Ontology & Extensibility repository
+export * from './ontology-extensibility-repository';
+
 // Export repository instances for dependency injection
 import { DepartmentRepository } from './department-repository';
 import { LocationRepository } from './location-repository';
@@ -192,6 +195,7 @@ import { VendorBillLineRepository } from './vendor-bill-line-repository';
 import { PurchaseOrderRepository } from './purchase-order-repository';
 import { PurchaseOrderLineRepository } from './purchase-order-line-repository';
 import { PurchaseOrderReceiptRepository } from './purchase-order-receipt-repository';
+import { OntologyExtensibilityRepository } from './ontology-extensibility-repository';
 
 // Create singleton instances - initialized on first use
 // Explicit type annotations to avoid TS7056 "inferred type exceeds max length"
@@ -252,3 +256,4 @@ export const vendorBillLineRepository: VendorBillLineRepository = new VendorBill
 export const purchaseOrderRepository: PurchaseOrderRepository = new PurchaseOrderRepository();
 export const purchaseOrderLineRepository: PurchaseOrderLineRepository = new PurchaseOrderLineRepository();
 export const purchaseOrderReceiptRepository: PurchaseOrderReceiptRepository = new PurchaseOrderReceiptRepository();
+export const ontologyExtensibilityRepository: OntologyExtensibilityRepository = new OntologyExtensibilityRepository();

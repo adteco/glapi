@@ -1,5 +1,5 @@
 import Fastify from 'fastify';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   registerCustomRecordRoutes,
   resetCustomRecordStoreForTests,
@@ -8,6 +8,7 @@ import {
   registerCustomFieldRoutes,
   resetCustomFieldStoreForTests,
 } from '../custom-field-routes';
+import { PostgresCustomRecordStore } from '../custom-record-store';
 
 const adminUser = {
   entityId: '00000000-0000-0000-0000-000000000001',
@@ -291,5 +292,135 @@ describe('custom record routes', () => {
     expect(createResponse.json().customRecord.customFields).toEqual({
       approvalStatus: 'pending',
     });
+  });
+
+  it('auto-numbers custom records sequentially and blocks deleting in-use custom record types', async () => {
+    const server = await buildCustomRecordTestServer();
+    const autoTypeRes = await server.inject({
+      method: 'POST',
+      url: '/v1/custom-record-types',
+      payload: {
+        recordKey: 'support_ticket',
+        label: 'Support Ticket',
+        pluralLabel: 'Support Tickets',
+        numbering: {
+          mode: 'auto',
+          prefix: 'TKT-',
+          nextNumber: 1,
+          minDigits: 4,
+        },
+        fields: [
+          {
+            key: 'summary',
+            label: 'Summary',
+            type: 'string',
+            required: true,
+            searchable: true,
+          },
+        ],
+      },
+    });
+    expect(autoTypeRes.statusCode).toBe(201);
+    const typeId = autoTypeRes.json().customRecordType.id;
+
+    const first = await server.inject({
+      method: 'POST',
+      url: '/v1/custom-records',
+      payload: { recordKey: 'support_ticket', values: { summary: 'First issue' } },
+    });
+    expect(first.statusCode).toBe(201);
+    expect(first.json().customRecord.name).toBe('TKT-0001');
+
+    const second = await server.inject({
+      method: 'POST',
+      url: '/v1/custom-records',
+      payload: { recordKey: 'support_ticket', values: { summary: 'Second issue' } },
+    });
+    expect(second.statusCode).toBe(201);
+    expect(second.json().customRecord.name).toBe('TKT-0002');
+
+    const deleteTypeRes = await server.inject({
+      method: 'DELETE',
+      url: `/v1/custom-record-types/${typeId}`,
+    });
+    expect(deleteTypeRes.statusCode).toBe(409);
+    expect(deleteTypeRes.json().error.code).toBe('CUSTOM_RECORD_TYPE_IN_USE');
+  });
+
+  it('delegates atomic auto-numbering to injected PostgresCustomRecordStore', async () => {
+    const typeRow = {
+      id: '33333333-3333-4333-8333-333333333333',
+      organizationId: 'org_123',
+      recordKey: 'work_order',
+      label: 'Work Order',
+      pluralLabel: 'Work Orders',
+      lifecycle: 'active' as const,
+      fields: [
+        {
+          key: 'title',
+          label: 'Title',
+          type: 'string',
+          required: true,
+          readOnly: false,
+          searchable: true,
+          filterable: true,
+          sortable: true,
+          validation: {},
+        },
+      ],
+      relationships: [],
+      permissions: { readRoles: [], writeRoles: [], adminRoles: [] },
+      numbering: { mode: 'auto' as const, prefix: 'WO-', nextNumber: 7, minDigits: 4 },
+      searchable: true,
+      auditEnabled: true,
+      evented: true,
+      createdBy: adminUser.entityId,
+      createdAt: '2026-01-01T00:00:00.000Z',
+      updatedAt: '2026-01-01T00:00:00.000Z',
+    };
+
+    const mockRepo = {
+      listCustomRecordTypes: vi.fn(async () => [typeRow]),
+      getCustomRecordTypeById: vi.fn(async () => typeRow),
+      getCustomRecordTypeByKey: vi.fn(async () => typeRow),
+      createCustomRecordType: vi.fn(async () => typeRow),
+      updateCustomRecordType: vi.fn(async () => typeRow),
+      allocateNextCustomRecordNumber: vi.fn(async () => ({
+        allocatedNumber: 7,
+        formattedName: 'WO-0007',
+        recordType: { ...typeRow, numbering: { ...typeRow.numbering, nextNumber: 8 } },
+      })),
+      deleteCustomRecordType: vi.fn(async () => true),
+      listCustomRecords: vi.fn(async () => []),
+      hasCustomRecordsForType: vi.fn(async () => false),
+      getCustomRecordById: vi.fn(async () => null),
+      createCustomRecord: vi.fn(async (orgId: string, input: any) => ({
+        ...input,
+        organizationId: orgId,
+        createdAt: '2026-01-01T00:00:00.000Z',
+        updatedAt: '2026-01-01T00:00:00.000Z',
+      })),
+      updateCustomRecord: vi.fn(async () => null),
+      deleteCustomRecord: vi.fn(async () => true),
+    };
+
+    const server = Fastify();
+    await server.register(registerCustomRecordRoutes, {
+      resolveUser: async () => adminUser,
+      store: new PostgresCustomRecordStore(mockRepo),
+    });
+
+    const createRes = await server.inject({
+      method: 'POST',
+      url: '/v1/custom-records',
+      payload: {
+        recordKey: 'work_order',
+        values: { title: 'Replace HVAC unit' },
+      },
+    });
+
+    expect(createRes.statusCode).toBe(201);
+    expect(mockRepo.allocateNextCustomRecordNumber).toHaveBeenCalledWith('org_123', typeRow.id);
+    expect(createRes.json().customRecord.name).toBe('WO-0007');
   });
 });
