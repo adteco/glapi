@@ -14,13 +14,14 @@ import {
   type CustomRecordTypeDefinition,
 } from '@glapi/types/custom-records';
 import { resolveRequestUser } from './auth';
-import { listCustomFieldDefinitionsForOrganization } from './custom-field-store';
 import {
-  customRecordOrganizationStore,
-  customRecordTypeOrganizationStore,
-  listCustomRecordsForOrganization,
-  listCustomRecordTypesForOrganization,
+  getDefaultCustomFieldStore,
+  type CustomFieldStore,
+} from './custom-field-store';
+import {
+  getDefaultCustomRecordStore,
   resetCustomRecordStore,
+  type CustomRecordStore,
 } from './custom-record-store';
 
 type CustomRecordRouteUser = {
@@ -29,8 +30,10 @@ type CustomRecordRouteUser = {
   role?: 'user' | 'admin' | string;
 };
 
-type CustomRecordRouteOptions = {
+export type CustomRecordRouteOptions = {
   resolveUser?: (request: FastifyRequest) => Promise<CustomRecordRouteUser>;
+  store?: CustomRecordStore;
+  customFieldStore?: CustomFieldStore;
 };
 
 type IdParams = {
@@ -72,60 +75,17 @@ function sendError(
   });
 }
 
-function listTypes(user: CustomRecordRouteUser): CustomRecordTypeDefinition[] {
-  return listCustomRecordTypesForOrganization(user.organizationId);
-}
-
-function listRecords(user: CustomRecordRouteUser): CustomRecord[] {
-  return listCustomRecordsForOrganization(user.organizationId);
-}
-
-function findType(
-  user: CustomRecordRouteUser,
-  input: { recordTypeId?: string; recordKey?: string },
-): CustomRecordTypeDefinition | undefined {
-  const store = customRecordTypeOrganizationStore(user.organizationId);
-  if (input.recordTypeId) {
-    return store.get(input.recordTypeId);
-  }
-
-  if (input.recordKey) {
-    return Array.from(store.values()).find((type) => type.recordKey === input.recordKey);
-  }
-
-  return undefined;
-}
-
-function nextRecordName(recordType: CustomRecordTypeDefinition, values: Record<string, unknown>): string | undefined {
+function nameFromRecordValues(
+  recordType: CustomRecordTypeDefinition,
+  values: Record<string, unknown>,
+): string | undefined {
   if (recordType.nameFieldKey) {
     const value = values[recordType.nameFieldKey];
     if (typeof value === 'string' || typeof value === 'number') {
       return String(value);
     }
   }
-
-  if (recordType.numbering.mode === 'auto') {
-    const number = String(recordType.numbering.nextNumber).padStart(recordType.numbering.minDigits, '0');
-    return `${recordType.numbering.prefix ?? ''}${number}`;
-  }
-
   return undefined;
-}
-
-function advanceNumbering(
-  user: CustomRecordRouteUser,
-  recordType: CustomRecordTypeDefinition,
-): void {
-  if (recordType.numbering.mode !== 'auto') return;
-
-  customRecordTypeOrganizationStore(user.organizationId).set(recordType.id, {
-    ...recordType,
-    numbering: {
-      ...recordType.numbering,
-      nextNumber: recordType.numbering.nextNumber + 1,
-    },
-    updatedAt: new Date().toISOString(),
-  });
 }
 
 export function resetCustomRecordStoreForTests(): void {
@@ -137,21 +97,29 @@ export async function registerCustomRecordRoutes(
   options: CustomRecordRouteOptions = {},
 ): Promise<void> {
   const getUser = options.resolveUser ?? resolveRequestUser;
+  const store = options.store ?? getDefaultCustomRecordStore();
+  const customFieldStore = options.customFieldStore ?? getDefaultCustomFieldStore();
+
+  const findType = async (
+    user: CustomRecordRouteUser,
+    input: { recordTypeId?: string; recordKey?: string },
+  ): Promise<CustomRecordTypeDefinition | undefined> => {
+    if (input.recordTypeId) {
+      return store.getTypeById(user.organizationId, input.recordTypeId);
+    }
+    if (input.recordKey) {
+      return store.getTypeByKey(user.organizationId, input.recordKey);
+    }
+    return undefined;
+  };
 
   server.get<{ Querystring: CustomRecordTypeListQuery }>(
     '/v1/custom-record-types',
     async (request) => {
       const user = await getUser(request);
-      const customRecordTypes = listTypes(user).filter((recordType) => {
-        if (request.query.recordKey && recordType.recordKey !== request.query.recordKey) {
-          return false;
-        }
-
-        if (request.query.lifecycle && recordType.lifecycle !== request.query.lifecycle) {
-          return false;
-        }
-
-        return true;
+      const customRecordTypes = await store.listTypes(user.organizationId, {
+        recordKey: request.query.recordKey,
+        lifecycle: request.query.lifecycle,
       });
 
       return {
@@ -163,7 +131,8 @@ export async function registerCustomRecordRoutes(
 
   server.post('/v1/custom-record-types/validate', async (request) => {
     const user = await getUser(request);
-    return validateCustomRecordTypeDefinition(request.body, listTypes(user));
+    const existingTypes = await store.listTypes(user.organizationId);
+    return validateCustomRecordTypeDefinition(request.body, existingTypes);
   });
 
   server.post('/v1/custom-record-types', async (request, reply) => {
@@ -177,7 +146,8 @@ export async function registerCustomRecordRoutes(
       return sendError(reply, 400, 'BAD_REQUEST', 'Invalid custom record type payload', parsed.error.flatten());
     }
 
-    const validation = validateCustomRecordTypeDefinition(parsed.data, listTypes(user));
+    const existingTypes = await store.listTypes(user.organizationId);
+    const validation = validateCustomRecordTypeDefinition(parsed.data, existingTypes);
     if (!validation.valid) {
       return sendError(reply, 422, 'VALIDATION_FAILED', 'Custom record type is invalid', validation.issues);
     }
@@ -192,15 +162,15 @@ export async function registerCustomRecordRoutes(
       updatedAt: now,
     };
 
-    customRecordTypeOrganizationStore(user.organizationId).set(customRecordType.id, customRecordType);
-    return reply.status(201).send({ customRecordType });
+    const created = await store.createType(user.organizationId, customRecordType);
+    return reply.status(201).send({ customRecordType: created });
   });
 
   server.get<{ Params: IdParams }>(
     '/v1/custom-record-types/:id',
     async (request, reply) => {
       const user = await getUser(request);
-      const customRecordType = customRecordTypeOrganizationStore(user.organizationId).get(request.params.id);
+      const customRecordType = await store.getTypeById(user.organizationId, request.params.id);
       if (!customRecordType) {
         return sendError(reply, 404, 'NOT_FOUND', `Custom record type "${request.params.id}" was not found`);
       }
@@ -213,7 +183,7 @@ export async function registerCustomRecordRoutes(
     '/v1/custom-record-types/:id/ontology',
     async (request, reply) => {
       const user = await getUser(request);
-      const customRecordType = customRecordTypeOrganizationStore(user.organizationId).get(request.params.id);
+      const customRecordType = await store.getTypeById(user.organizationId, request.params.id);
       if (!customRecordType) {
         return sendError(reply, 404, 'NOT_FOUND', `Custom record type "${request.params.id}" was not found`);
       }
@@ -230,8 +200,7 @@ export async function registerCustomRecordRoutes(
         return sendError(reply, 403, 'FORBIDDEN', 'Only admins can update custom record types');
       }
 
-      const store = customRecordTypeOrganizationStore(user.organizationId);
-      const existing = store.get(request.params.id);
+      const existing = await store.getTypeById(user.organizationId, request.params.id);
       if (!existing) {
         return sendError(reply, 404, 'NOT_FOUND', `Custom record type "${request.params.id}" was not found`);
       }
@@ -245,21 +214,24 @@ export async function registerCustomRecordRoutes(
         ...existing,
         ...parsed.data,
       };
+      const existingTypes = await store.listTypes(user.organizationId);
       const validation = validateCustomRecordTypeDefinition(
         candidate,
-        listTypes(user).filter((recordType) => recordType.id !== existing.id),
+        existingTypes.filter((recordType) => recordType.id !== existing.id),
       );
       if (!validation.valid) {
         return sendError(reply, 422, 'VALIDATION_FAILED', 'Custom record type is invalid', validation.issues);
       }
 
-      const customRecordType: CustomRecordTypeDefinition = {
+      const updated = await store.updateType(user.organizationId, existing.id, {
         ...candidate,
         updatedAt: new Date().toISOString(),
-      };
-      store.set(customRecordType.id, customRecordType);
+      });
+      if (!updated) {
+        return sendError(reply, 404, 'NOT_FOUND', `Custom record type "${request.params.id}" was not found`);
+      }
 
-      return { customRecordType };
+      return { customRecordType: updated };
     },
   );
 
@@ -271,13 +243,12 @@ export async function registerCustomRecordRoutes(
         return sendError(reply, 403, 'FORBIDDEN', 'Only admins can delete custom record types');
       }
 
-      const store = customRecordTypeOrganizationStore(user.organizationId);
-      const existing = store.get(request.params.id);
+      const existing = await store.getTypeById(user.organizationId, request.params.id);
       if (!existing) {
         return sendError(reply, 404, 'NOT_FOUND', `Custom record type "${request.params.id}" was not found`);
       }
 
-      const hasRecords = listRecords(user).some((record) => record.recordTypeId === existing.id);
+      const hasRecords = await store.hasRecordsForType(user.organizationId, existing.id);
       if (hasRecords) {
         return sendError(
           reply,
@@ -287,7 +258,7 @@ export async function registerCustomRecordRoutes(
         );
       }
 
-      store.delete(request.params.id);
+      await store.deleteType(user.organizationId, request.params.id);
       return reply.status(204).send();
     },
   );
@@ -296,20 +267,10 @@ export async function registerCustomRecordRoutes(
     '/v1/custom-records',
     async (request) => {
       const user = await getUser(request);
-      const customRecords = listRecords(user).filter((record) => {
-        if (request.query.recordTypeId && record.recordTypeId !== request.query.recordTypeId) {
-          return false;
-        }
-
-        if (request.query.recordKey && record.recordKey !== request.query.recordKey) {
-          return false;
-        }
-
-        if (request.query.lifecycle && record.lifecycle !== request.query.lifecycle) {
-          return false;
-        }
-
-        return true;
+      const customRecords = await store.listRecords(user.organizationId, {
+        recordTypeId: request.query.recordTypeId,
+        recordKey: request.query.recordKey,
+        lifecycle: request.query.lifecycle,
       });
 
       return {
@@ -326,7 +287,7 @@ export async function registerCustomRecordRoutes(
       return sendError(reply, 400, 'BAD_REQUEST', 'Invalid custom record values payload', parsed.error.flatten());
     }
 
-    const customRecordType = findType(user, parsed.data);
+    const customRecordType = await findType(user, parsed.data);
     if (!customRecordType) {
       return sendError(reply, 404, 'NOT_FOUND', 'Custom record type was not found');
     }
@@ -341,7 +302,7 @@ export async function registerCustomRecordRoutes(
       return sendError(reply, 400, 'BAD_REQUEST', 'Invalid custom record payload', parsed.error.flatten());
     }
 
-    const customRecordType = findType(user, parsed.data);
+    const customRecordType = await findType(user, parsed.data);
     if (!customRecordType) {
       return sendError(reply, 404, 'NOT_FOUND', 'Custom record type was not found');
     }
@@ -351,23 +312,31 @@ export async function registerCustomRecordRoutes(
       return sendError(reply, 422, 'VALIDATION_FAILED', 'Custom record is invalid', validation.issues);
     }
 
+    const customFieldDefinitions = await customFieldStore.list(user.organizationId);
     const customFieldValidation = validateCustomFieldValues(
       {
         recordKey: customRecordType.recordKey,
         values: parsed.data.customFields,
       },
-      listCustomFieldDefinitionsForOrganization(user.organizationId),
+      customFieldDefinitions,
     );
     if (!customFieldValidation.valid) {
       return sendError(reply, 422, 'VALIDATION_FAILED', 'Custom fields are invalid', customFieldValidation.issues);
     }
 
-    const now = new Date().toISOString();
-    const name = parsed.data.name ?? nextRecordName(customRecordType, validation.normalizedValues);
+    let name = parsed.data.name ?? nameFromRecordValues(customRecordType, validation.normalizedValues);
+    if (!name && customRecordType.numbering.mode === 'auto') {
+      const allocated = await store.allocateNextNumber(user.organizationId, customRecordType.id);
+      if (allocated) {
+        name = allocated.formattedName;
+      }
+    }
+
     if (!name) {
       return sendError(reply, 422, 'VALIDATION_FAILED', 'Custom record name is required');
     }
 
+    const now = new Date().toISOString();
     const customRecord: CustomRecord = {
       id: randomUUID(),
       organizationId: user.organizationId,
@@ -383,17 +352,15 @@ export async function registerCustomRecordRoutes(
       updatedAt: now,
     };
 
-    customRecordOrganizationStore(user.organizationId).set(customRecord.id, customRecord);
-    advanceNumbering(user, customRecordType);
-
-    return reply.status(201).send({ customRecord });
+    const created = await store.createRecord(user.organizationId, customRecord);
+    return reply.status(201).send({ customRecord: created });
   });
 
   server.get<{ Params: IdParams }>(
     '/v1/custom-records/:id',
     async (request, reply) => {
       const user = await getUser(request);
-      const customRecord = customRecordOrganizationStore(user.organizationId).get(request.params.id);
+      const customRecord = await store.getRecordById(user.organizationId, request.params.id);
       if (!customRecord) {
         return sendError(reply, 404, 'NOT_FOUND', `Custom record "${request.params.id}" was not found`);
       }
@@ -406,8 +373,7 @@ export async function registerCustomRecordRoutes(
     '/v1/custom-records/:id',
     async (request, reply) => {
       const user = await getUser(request);
-      const store = customRecordOrganizationStore(user.organizationId);
-      const existing = store.get(request.params.id);
+      const existing = await store.getRecordById(user.organizationId, request.params.id);
       if (!existing) {
         return sendError(reply, 404, 'NOT_FOUND', `Custom record "${request.params.id}" was not found`);
       }
@@ -417,7 +383,7 @@ export async function registerCustomRecordRoutes(
         return sendError(reply, 400, 'BAD_REQUEST', 'Invalid custom record payload', parsed.error.flatten());
       }
 
-      const customRecordType = findType(user, { recordTypeId: existing.recordTypeId });
+      const customRecordType = await findType(user, { recordTypeId: existing.recordTypeId });
       if (!customRecordType) {
         return sendError(reply, 409, 'CUSTOM_RECORD_TYPE_MISSING', 'Custom record type was not found');
       }
@@ -426,34 +392,37 @@ export async function registerCustomRecordRoutes(
       const customFields = parsed.data.customFields
         ? { ...existing.customFields, ...parsed.data.customFields }
         : existing.customFields;
-      const name = parsed.data.name ?? nextRecordName(customRecordType, values) ?? existing.name;
+      const name = parsed.data.name ?? nameFromRecordValues(customRecordType, values) ?? existing.name;
       const validation = validateCustomRecordValues({ name, values }, customRecordType);
       if (!validation.valid) {
         return sendError(reply, 422, 'VALIDATION_FAILED', 'Custom record is invalid', validation.issues);
       }
 
+      const customFieldDefinitions = await customFieldStore.list(user.organizationId);
       const customFieldValidation = validateCustomFieldValues(
         {
           recordKey: customRecordType.recordKey,
           values: customFields,
         },
-        listCustomFieldDefinitionsForOrganization(user.organizationId),
+        customFieldDefinitions,
       );
       if (!customFieldValidation.valid) {
         return sendError(reply, 422, 'VALIDATION_FAILED', 'Custom fields are invalid', customFieldValidation.issues);
       }
 
-      const customRecord: CustomRecord = {
+      const updated = await store.updateRecord(user.organizationId, existing.id, {
         ...existing,
         ...parsed.data,
         name,
         values: validation.normalizedValues,
         customFields: customFieldValidation.normalizedValues,
         updatedAt: new Date().toISOString(),
-      };
-      store.set(customRecord.id, customRecord);
+      });
+      if (!updated) {
+        return sendError(reply, 404, 'NOT_FOUND', `Custom record "${request.params.id}" was not found`);
+      }
 
-      return { customRecord };
+      return { customRecord: updated };
     },
   );
 
@@ -461,12 +430,11 @@ export async function registerCustomRecordRoutes(
     '/v1/custom-records/:id',
     async (request, reply) => {
       const user = await getUser(request);
-      const store = customRecordOrganizationStore(user.organizationId);
-      if (!store.has(request.params.id)) {
+      const deleted = await store.deleteRecord(user.organizationId, request.params.id);
+      if (!deleted) {
         return sendError(reply, 404, 'NOT_FOUND', `Custom record "${request.params.id}" was not found`);
       }
 
-      store.delete(request.params.id);
       return reply.status(204).send();
     },
   );
