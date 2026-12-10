@@ -152,6 +152,22 @@ jobs:
           export DATABASE_URL EXPECTED_DATABASE_NAME
           pnpm db:deploy:project-accounting
 
+      # Runs even when the schema step fails: that is when it is most useful.
+      # It only reads information_schema and never fails the deploy.
+      - name: Report schema drift (read-only)
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        run: |
+          SECRET_JSON="$(aws secretsmanager get-secret-value \
+            --secret-id "$DATABASE_SECRET_ID" \
+            --region "$AWS_REGION" \
+            --query SecretString \
+            --output text)"
+          DATABASE_URL="$(echo "$SECRET_JSON" | jq -r '.DATABASE_URL')"
+          echo "::add-mask::$DATABASE_URL"
+          export DATABASE_URL
+          pnpm --filter @glapi/database exec tsx src/scripts/report-schema-drift.ts
+
       - name: Login to Amazon ECR
         uses: aws-actions/amazon-ecr-login@v2
 
