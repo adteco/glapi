@@ -76,6 +76,44 @@ migrations=(
   packages/database/drizzle/0087_ledger_posting_foundation.sql
 )
 
+# REAPPLY_MIGRATIONS re-runs migrations that are recorded as applied. It exists
+# for a database that was built by a schema push and then baselined, where the
+# history says a migration ran but the tables say otherwise. The migrations are
+# written to be re-runnable; one that is not fails and rolls back on its own.
+# The deploy workflow only passes this for staging.
+reapply_tags=()
+if [[ -n "${REAPPLY_MIGRATIONS:-}" ]]; then
+  if [[ "${ALLOW_MIGRATION_REAPPLY:-false}" != "true" ]]; then
+    echo "REAPPLY_MIGRATIONS requires ALLOW_MIGRATION_REAPPLY=true" >&2
+    exit 1
+  fi
+  IFS=', ' read -r -a reapply_tags <<<"$REAPPLY_MIGRATIONS"
+  for tag in "${reapply_tags[@]}"; do
+    known=false
+    for relative_path in "${migrations[@]}"; do
+      if [[ "$(basename "$relative_path" .sql)" == "$tag" ]]; then
+        known=true
+        break
+      fi
+    done
+    if [[ "$known" != "true" ]]; then
+      echo "REAPPLY_MIGRATIONS names an unknown migration: ${tag}" >&2
+      exit 1
+    fi
+  done
+fi
+
+should_reapply() {
+  local candidate="$1"
+  local tag
+  for tag in "${reapply_tags[@]:-}"; do
+    if [[ "$tag" == "$candidate" ]]; then
+      return 0
+    fi
+  done
+  return 1
+}
+
 required_feature_tables=(
   invoices
   invoice_line_items
@@ -124,6 +162,14 @@ for relative_path in "${migrations[@]}"; do
     if [[ "$applied_checksum" != "$checksum" ]]; then
       echo "Migration checksum mismatch for ${migration_tag}" >&2
       exit 1
+    fi
+    if should_reapply "$migration_tag"; then
+      echo "Reapplying: ${migration_tag}"
+      psql "$PSQL_DATABASE_URL" -X --single-transaction -v ON_ERROR_STOP=1 \
+        -f "$migration_path" \
+        -c "update public.glapi_schema_migrations set applied_at = now() where migration_tag = '${migration_tag}'" \
+        >/dev/null
+      continue
     fi
     echo "Already applied: ${migration_tag}"
     continue

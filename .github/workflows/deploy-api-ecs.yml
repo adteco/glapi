@@ -27,6 +27,10 @@ on:
         description: "Deploy an existing ECR image tag"
         required: false
         type: string
+      reapply_migrations:
+        description: "Staging only: migration tags to re-run although recorded as applied (comma separated)"
+        required: false
+        type: string
 
 concurrency:
   group: deploy-api-ecs-${{ github.event.inputs.environment || (github.ref == 'refs/heads/main' && 'production' || 'staging') }}
@@ -133,7 +137,16 @@ jobs:
             --output text | grep -v None
 
       - name: Deploy and verify project accounting schema
+        env:
+          REAPPLY_MIGRATIONS_INPUT: ${{ github.event.inputs.reapply_migrations }}
         run: |
+          if [ -n "$REAPPLY_MIGRATIONS_INPUT" ]; then
+            if [ "$ENVIRONMENT" != "staging" ]; then
+              echo "::error::reapply_migrations is only allowed for staging"
+              exit 1
+            fi
+            export REAPPLY_MIGRATIONS="$REAPPLY_MIGRATIONS_INPUT" ALLOW_MIGRATION_REAPPLY=true
+          fi
           if ! command -v psql >/dev/null 2>&1; then
             sudo apt-get update
             sudo apt-get install -y postgresql-client
