@@ -17,6 +17,7 @@
 DO $$
 DECLARE
   missing text;
+  found_elsewhere text;
 BEGIN
   SELECT string_agg(req.t || '.' || req.c, ', ' ORDER BY req.t, req.c)
     INTO missing
@@ -72,8 +73,30 @@ BEGIN
   );
 
   IF missing IS NOT NULL THEN
+    -- Say where the affected tables do exist, so a table that lives in more
+    -- than one schema, or has an older shape, can be told apart from the log.
+    SELECT string_agg(
+             tab.table_schema || '.' || tab.table_name || ' (' || tab.cols || ')',
+             '; ' ORDER BY tab.table_schema, tab.table_name)
+      INTO found_elsewhere
+    FROM (
+      SELECT col.table_schema, col.table_name,
+             string_agg(col.column_name, ', ' ORDER BY col.ordinal_position) AS cols
+      FROM information_schema.columns col
+      WHERE col.table_name IN ('revenue_schedules', 'time_entries',
+                               'time_entry_batches', 'subscriptions',
+                               'gl_account_mappings', 'gl_account_balances',
+                               'gl_audit_trail')
+        AND col.table_schema NOT IN ('pg_catalog', 'information_schema')
+        AND position(col.table_name || '.' IN missing) > 0
+      GROUP BY col.table_schema, col.table_name
+    ) tab;
+
     RAISE EXCEPTION
-      '0087_ledger_posting_foundation cannot run: missing columns: %', missing;
+      '0087_ledger_posting_foundation cannot run: missing columns: %', missing
+      USING DETAIL = format('current_schema=%s search_path=%s tables found: %s',
+                            current_schema(), current_setting('search_path'),
+                            COALESCE(found_elsewhere, 'none'));
   END IF;
 END $$;
 
