@@ -144,6 +144,60 @@ jobs:
           pnpm --filter @glapi/api-service exec vitest run src/services/__tests__/project-billing-queue-service.test.ts src/services/__tests__/project-billing-transition-service.test.ts src/services/__tests__/project-revenue-plan-service.test.ts src/services/__tests__/project-revenue-recognition-run-service.test.ts src/services/__tests__/project-revenue-gl-posting-service.test.ts src/services/__tests__/project-contract-modification-service.test.ts src/services/__tests__/project-revenue-recognition-reversal-service.test.ts
           pnpm --filter @glapi/api-fastify test
 
+  # The ledger writer and the two posting paths are mostly SQL, so their tests
+  # need a real Postgres. Without LEDGER_TEST_DATABASE_URL the suite skips itself.
+  ledger-db-tests:
+    name: Ledger Posting (Postgres)
+    runs-on: ubicloud-standard-4-arm
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:15
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "pnpm"
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build the ledger test database
+        env:
+          LEDGER_TEST_ADMIN_URL: postgresql://postgres:postgres@localhost:5432/postgres
+        run: |
+          if ! command -v psql >/dev/null 2>&1; then
+            sudo apt-get update
+            sudo apt-get install -y postgresql-client
+          fi
+          url="$(bash scripts/test/build-ledger-test-db.sh | tail -1)"
+          echo "LEDGER_TEST_DATABASE_URL=$url" >> "$GITHUB_ENV"
+
+      - name: Ledger posting tests
+        run: pnpm --filter @glapi/database exec vitest run src/repositories/__tests__/ledger-posting.realdb.test.ts
+
+      - name: Schema drift of a pushed database
+        env:
+          DATABASE_URL: ${{ env.LEDGER_TEST_DATABASE_URL }}
+        run: pnpm --filter @glapi/database exec tsx src/scripts/report-schema-drift.ts
+
   build:
     name: Build
     runs-on: ubicloud-standard-4-arm
