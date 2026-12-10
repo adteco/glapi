@@ -38,3 +38,7 @@ DOCS_MCP_URL=http://127.0.0.1:3032/docs/mcp pnpm docs:smoke:mcp
   - `GET /docs/llms.txt` and `GET /docs/llms-full.txt`
   - `GET /docs/<slug>/index.md` per-page Markdown
   - `POST /docs/mcp` Streamable HTTP MCP (`list_pages`, `get_page`)
+  - `Accept: text/markdown` on any page URL returns its Markdown version (handled in `worker/index.ts`; the pages are prebuilt, so Nimbus's request middleware never sees them)
+  - `GET /.well-known/{ard.json,ai-catalog.json,api-catalog}` origin-root discovery (`agents.discovery` in `astro.config.ts`) and `GET /robots.txt`
+- **Legacy URLs**: `worker/index.ts` permanently redirects page URLs of the previous Fumadocs site (`/docs/quickstart`, `/docs/api/**`) to their Nimbus equivalents.
+- **Hosting**: production is the `glapi-docs` Worker on the `docs.glapi.net` custom domain (`wrangler.jsonc`); staging is `glapi-docs-staging` on workers.dev only.

@@ -10,7 +10,7 @@ const config = defineNimbusConfig({
   description: 'AI-friendly General Ledger and financial subledger API built to run alongside your ERP.',
   locale: 'en',
   agents: {
-    discovery: false,
+    discovery: true,
     mcp: true,
   },
   api: [
