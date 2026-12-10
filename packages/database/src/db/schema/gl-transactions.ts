@@ -1,5 +1,5 @@
 import { pgTable, text, boolean, timestamp, uniqueIndex, index, decimal, date, uuid, integer, AnyPgColumn } from 'drizzle-orm/pg-core';
-import { relations } from 'drizzle-orm';
+import { relations, sql } from 'drizzle-orm';
 import { accountingPeriods } from './accounting-periods';
 import { projects } from './projects';
 
@@ -41,9 +41,10 @@ export const glTransactions = pgTable('gl_transactions', {
   versionNumber: integer('version_number').default(1).notNull(),
 }, (table) => ({
   transactionNumberIdx: uniqueIndex('idx_gl_trans_number').on(table.transactionNumber),
-  dateAndSubIdx: uniqueIndex('idx_gl_trans_date_sub').on(table.transactionDate, table.subsidiaryId),
-  periodIdx: uniqueIndex('idx_gl_trans_period').on(table.periodId, table.status),
-  sourceIdx: uniqueIndex('idx_gl_trans_source').on(table.sourceTransactionId),
+  // Plain indexes: many transactions share a date, a period and a source document.
+  dateAndSubIdx: index('idx_gl_trans_date_sub').on(table.transactionDate, table.subsidiaryId),
+  periodIdx: index('idx_gl_trans_period').on(table.periodId, table.status),
+  sourceIdx: index('idx_gl_trans_source').on(table.sourceTransactionId),
   sourceEventIdx: uniqueIndex('ux_gl_transactions_source_event').on(
     table.organizationId,
     table.sourceEventType,
@@ -122,7 +123,8 @@ export const glTransactionLines = pgTable('gl_transaction_lines', {
   createdDate: timestamp('created_date', { withTimezone: true }).defaultNow().notNull(),
 }, (table) => ({
   transactionLineIdx: uniqueIndex('idx_gl_line_trans').on(table.transactionId, table.lineNumber),
-  accountIdx: uniqueIndex('idx_gl_line_account').on(table.accountId, table.transactionId),
+  // Plain index: an entry may hit the same account on many lines.
+  accountIdx: index('idx_gl_line_account').on(table.accountId, table.transactionId),
   organizationIdx: index('idx_gl_line_organization').on(table.organizationId),
 }));
 
@@ -183,8 +185,8 @@ export const glPostingRules = pgTable('gl_posting_rules', {
   createdDate: timestamp('created_date', { withTimezone: true }).defaultNow().notNull(),
   modifiedDate: timestamp('modified_date', { withTimezone: true }).defaultNow().notNull(),
 }, (table) => ({
-  typeAndSubIdx: uniqueIndex('idx_posting_rules_type_sub').on(table.transactionTypeId, table.subsidiaryId),
-  activeIdx: uniqueIndex('idx_posting_rules_active').on(table.isActive, table.effectiveDate),
+  typeAndSubIdx: index('idx_posting_rules_type_sub').on(table.transactionTypeId, table.subsidiaryId),
+  activeIdx: index('idx_posting_rules_active').on(table.isActive, table.effectiveDate),
   organizationIdx: index('idx_posting_rules_organization').on(table.organizationId),
 }));
 
@@ -243,8 +245,20 @@ export const glAccountBalances = pgTable('gl_account_balances', {
   baseYtdCreditAmount: decimal('base_ytd_credit_amount', { precision: 18, scale: 4 }).default('0').notNull(),
   lastUpdated: timestamp('last_updated', { withTimezone: true }).defaultNow().notNull(),
 }, (table) => ({
-  accountPeriodIdx: uniqueIndex('idx_balance_account_period').on(table.accountId, table.periodId),
-  subPeriodIdx: uniqueIndex('idx_balance_sub_period').on(table.subsidiaryId, table.periodId),
+  accountPeriodIdx: index('idx_balance_account_period').on(table.accountId, table.periodId),
+  subPeriodIdx: index('idx_balance_sub_period').on(table.subsidiaryId, table.periodId),
+  // The key balances are upserted on. NULL dimensions must collide, which the
+  // plain unique index below does not guarantee, so they are coalesced.
+  balanceKeyIdx: uniqueIndex('ux_gl_account_balances_key').on(
+    table.organizationId,
+    table.accountId,
+    table.subsidiaryId,
+    table.periodId,
+    sql`(COALESCE(${table.classId}, '00000000-0000-0000-0000-000000000000'::uuid))`,
+    sql`(COALESCE(${table.departmentId}, '00000000-0000-0000-0000-000000000000'::uuid))`,
+    sql`(COALESCE(${table.locationId}, '00000000-0000-0000-0000-000000000000'::uuid))`,
+    table.currencyCode,
+  ),
   dimensionsIdx: uniqueIndex('idx_balance_dimensions').on(
     table.accountId,
     table.subsidiaryId,
@@ -301,8 +315,8 @@ export const glAuditTrail = pgTable('gl_audit_trail', {
   ipAddress: text('ip_address'),
   timestamp: timestamp('timestamp', { withTimezone: true }).defaultNow().notNull(),
 }, (table) => ({
-  tableRecordIdx: uniqueIndex('idx_audit_table_record').on(table.tableName, table.recordId),
-  entityIdx: uniqueIndex('idx_audit_entity').on(table.entityId, table.timestamp),
+  tableRecordIdx: index('idx_audit_table_record').on(table.tableName, table.recordId),
+  entityIdx: index('idx_audit_entity').on(table.entityId, table.timestamp),
 }));
 
 export const glAuditTrailRelations = relations(glAuditTrail, ({ one }) => ({

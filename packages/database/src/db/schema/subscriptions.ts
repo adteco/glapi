@@ -1,4 +1,8 @@
-import { pgTable, uuid, varchar, timestamp, decimal, pgEnum, date, boolean, jsonb, integer } from "drizzle-orm/pg-core";
+import { pgTable, uuid, varchar, text, timestamp, decimal, pgEnum, date, boolean, jsonb, integer, index } from "drizzle-orm/pg-core";
+import { subsidiaries } from "./subsidiaries";
+import { departments } from "./departments";
+import { classes } from "./classes";
+import { locations } from "./locations";
 import { entities } from "./entities";
 import { organizations } from "./organizations";
 import { relations } from "drizzle-orm";
@@ -26,6 +30,15 @@ export const subscriptions = pgTable("subscriptions", {
   id: uuid("id").defaultRandom().primaryKey(),
   organizationId: uuid("organization_id").references(() => organizations.id).notNull(),
   entityId: uuid("entity_id").references(() => entities.id).notNull(),
+  // Ledger scope. Revenue recognition posts only subscriptions that have a subsidiary.
+  subsidiaryId: uuid("subsidiary_id").references(() => subsidiaries.id),
+  // Transaction currency; NULL means the subsidiary's base currency.
+  currencyCode: text("currency_code"),
+  // Rate to the subsidiary's base currency, fixed when the subscription was booked.
+  exchangeRate: decimal("exchange_rate", { precision: 12, scale: 6 }).default("1").notNull(),
+  departmentId: uuid("department_id").references(() => departments.id),
+  classId: uuid("class_id").references(() => classes.id),
+  locationId: uuid("location_id").references(() => locations.id),
   subscriptionNumber: varchar("subscription_number", { length: 100 }).notNull(),
   status: subscriptionStatusEnum("status").notNull().default("draft"),
   startDate: date("start_date").notNull(),
@@ -37,7 +50,9 @@ export const subscriptions = pgTable("subscriptions", {
   metadata: jsonb("metadata"),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow()
-});
+}, (table) => ({
+  orgSubsidiaryIdx: index("idx_subscriptions_org_subsidiary").on(table.organizationId, table.subsidiaryId),
+}));
 
 // Relations
 export const subscriptionsRelations = relations(subscriptions, ({ one, many }) => ({

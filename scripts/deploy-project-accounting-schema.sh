@@ -73,6 +73,7 @@ migrations=(
   packages/database/drizzle/0083_atomic_revenue_recognition_runs.sql
   packages/database/drizzle/0084_project_gl_posting_lineage.sql
   packages/database/drizzle/0085_project_revenue_adjustments.sql
+  packages/database/drizzle/0087_ledger_posting_foundation.sql
 )
 
 required_feature_tables=(

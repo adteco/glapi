@@ -1,6 +1,12 @@
 import { z } from 'zod';
 import { authenticatedProcedure, router } from '../trpc';
-import { RevenueService, SSPService, SubscriptionService, CustomerService } from '@glapi/api-service';
+import {
+  RevenueService,
+  SSPService,
+  SubscriptionService,
+  SubscriptionRevenueRecognitionService,
+  CustomerService,
+} from '@glapi/api-service';
 import { items, subscriptionItems, subscriptions, subsidiaries, unitsOfMeasure } from '@glapi/database/schema';
 import { TRPCError } from '@trpc/server';
 import { createReadOnlyAIMeta, createWriteAIMeta } from '../ai-meta';
@@ -181,6 +187,48 @@ export const revenueRouter = router({
         }
       })
   }),
+
+  // Subscription revenue recognition that posts to the general ledger
+  previewSubscriptionRecognitionRun: authenticatedProcedure
+    .meta({ ai: createReadOnlyAIMeta(
+      'preview_subscription_revenue_recognition_run',
+      'Count and total the subscription revenue schedules a recognition run would recognize for a subsidiary as of a date',
+      { scopes: ['revenue', 'accounting', 'asc-606'], permissions: ['read:revenue'] },
+    ) })
+    .input(z.object({
+      subsidiaryId: z.string().uuid(),
+      recognitionDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+    }))
+    .query(({ ctx, input }) => {
+      const service = new SubscriptionRevenueRecognitionService(ctx.serviceContext, { db: ctx.db });
+      return service.previewRun({
+        subsidiaryId: input.subsidiaryId!,
+        recognitionDate: input.recognitionDate!,
+      });
+    }),
+
+  executeSubscriptionRecognitionRun: authenticatedProcedure
+    .meta({ ai: createWriteAIMeta(
+      'execute_subscription_revenue_recognition_run',
+      'Atomically recognize due subscription revenue schedules for an open accounting period and post deferred revenue to revenue in the general ledger',
+      { scopes: ['revenue', 'accounting', 'asc-606'], permissions: ['write:revenue'], riskLevel: 'HIGH' },
+    ) })
+    .input(z.object({
+      subsidiaryId: z.string().uuid(),
+      accountingPeriodId: z.string().uuid(),
+      recognitionDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+      granularity: z.enum(['summary', 'detail']).default('summary'),
+      idempotencyKey: z.string().trim().min(1).max(255),
+    }))
+    .mutation(({ ctx, input }) => {
+      const service = new SubscriptionRevenueRecognitionService(ctx.serviceContext, { db: ctx.db });
+      return service.executeRun({
+        subsidiaryId: input.subsidiaryId!,
+        accountingPeriodId: input.accountingPeriodId!,
+        recognitionDate: input.recognitionDate!,
+        granularity: input.granularity,
+      }, input.idempotencyKey!);
+    }),
 
   // Revenue recognition processing
   recognize: authenticatedProcedure

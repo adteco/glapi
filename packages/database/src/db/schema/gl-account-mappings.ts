@@ -1,4 +1,5 @@
-import { pgTable, text, timestamp, jsonb, integer, boolean, index, unique, primaryKey, uuid } from 'drizzle-orm/pg-core';
+import { pgTable, text, timestamp, jsonb, integer, boolean, index, unique, uniqueIndex, primaryKey, uuid } from 'drizzle-orm/pg-core';
+import { sql } from 'drizzle-orm';
 import { createId } from '@paralleldrive/cuid2';
 import { organizations } from './organizations';
 import { subsidiaries } from './subsidiaries';
@@ -70,13 +71,10 @@ export const glAccountMappings = pgTable('gl_account_mappings', {
     table.itemId
   ),
   
-  // Unique constraint for default mappings per account type
-  defaultUnique: unique('gl_mappings_default_unique').on(
-    table.organizationId,
-    table.accountType,
-    table.transactionType,
-    table.isDefault
-  )
+  // At most one default mapping per role; any number of dimension-specific ones
+  defaultUnique: uniqueIndex('ux_gl_mappings_default')
+    .on(table.organizationId, table.accountType, table.transactionType)
+    .where(sql`${table.isDefault} = true`)
 }));
 
 /**
