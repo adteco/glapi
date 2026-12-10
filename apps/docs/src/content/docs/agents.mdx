@@ -33,6 +33,23 @@ For staging, use `https://staging.glapi.net/docs/mcp`. When running a local Clou
 - [llms.txt](/llms.txt) — Compact index of every guide and API reference page.
 - [llms-full.txt](/llms-full.txt) — Full published documentation concatenated into one text file.
 - Every documentation page and API reference page includes a **View as Markdown** link (or `.md` suffix).
+- Send `Accept: text/markdown` to any page URL to receive its Markdown version instead of HTML.
+
+```bash
+curl -H "Accept: text/markdown" https://docs.glapi.net/docs/getting-started
+```
+
+## Automatic Discovery
+
+Agents that start from the bare domain can find everything above without being told where to look:
+
+| File | Use |
+| :--- | :--- |
+| `/.well-known/ard.json` and `/.well-known/ai-catalog.json` | Catalog of the LLM index, the homepage Markdown, the OpenAPI contract, and the MCP server card. |
+| `/.well-known/api-catalog` | [RFC 9727](https://www.rfc-editor.org/rfc/rfc9727) link set pointing at the OpenAPI contract and its reference pages. |
+| `/robots.txt` | Crawl policy with [Content Signals](https://contentsignals.org): search, AI input, and AI training are all allowed. |
+
+The documentation homepage also advertises these files in its `Link` response headers.
 
 ## OpenAPI 3.1 Contract
 

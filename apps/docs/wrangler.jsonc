@@ -10,11 +10,21 @@
   },
   "workers_dev": true,
   "preview_urls": true,
+  // Production owns the docs origin. Cloudflare creates the DNS record and
+  // certificate for a custom domain when the Worker is deployed.
+  "routes": [
+    {
+      "pattern": "docs.glapi.net",
+      "custom_domain": true
+    }
+  ],
   "env": {
     "staging": {
       "name": "glapi-docs-staging",
       "workers_dev": true,
-      "preview_urls": true
+      "preview_urls": true,
+      // Staging is reached on workers.dev only; do not inherit the production domain.
+      "routes": []
     }
   },
   "compatibility_flags": [

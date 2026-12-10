@@ -25,6 +25,19 @@ const agentGuide = await read('agents/index.html');
 assert.ok(agentGuide.includes('data-nb-connect-mcp-copy'), 'docs: Copy MCP URL action is missing');
 assert.ok(agentGuide.includes('/docs/mcp'), 'docs: MCP connection guide is missing');
 
+// Origin-root agent discovery (`agents.discovery` in astro.config.ts).
+const wellKnown = `${root}apps/docs/dist/client/.well-known/`;
+for (const name of ['ard.json', 'ai-catalog.json']) {
+  const catalog = JSON.parse(await readFile(wellKnown + name, 'utf8'));
+  const urls = catalog.entries.map((entry) => entry.url);
+  assert.ok(urls.some((url) => url.endsWith('/docs/llms.txt')), `docs: ${name} omits llms.txt`);
+  assert.ok(urls.some((url) => url.endsWith('/docs/mcp/server-card')), `docs: ${name} omits the MCP server card`);
+  assert.ok(urls.some((url) => url.endsWith('/openapi.json')), `docs: ${name} omits the OpenAPI spec`);
+}
+const apiCatalog = JSON.parse(await readFile(`${wellKnown}api-catalog`, 'utf8'));
+assert.ok(apiCatalog.linkset.length > 0, 'docs: api-catalog lists no APIs');
+assert.match(await read('robots.txt'), /Content-Signal:/, 'docs: robots.txt omits content signals');
+
 const standalone = JSON.parse(await read('reference/api/openapi.json'));
 assert.equal(standalone.openapi, '3.1.0', 'docs: standalone OpenAPI must be 3.1.0');
 assert.ok(Object.keys(standalone.paths).length > 0, 'docs: standalone OpenAPI has no paths');
@@ -72,4 +85,4 @@ function checkReferences(value) {
 
 checkReferences(spec);
 assert.ok(operations > 0, 'docs: OpenAPI spec contains zero operations');
-console.log(`docs: LLM index/full export, visible downloads, API reference, and ${operations} OpenAPI 3.1 operations verified.`);
+console.log(`docs: LLM index/full export, agent discovery, visible downloads, API reference, and ${operations} OpenAPI 3.1 operations verified.`);
