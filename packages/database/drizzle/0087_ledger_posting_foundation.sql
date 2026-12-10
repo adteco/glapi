@@ -9,6 +9,62 @@
 -- 3. Let gl_account_mappings hold more than one non-default mapping per role.
 -- 4. Add the dimensions that labor-cost and subscription revenue posting need.
 
+-- 0. gl_account_mappings ----------------------------------------------------
+-- No migration ever created this table: it exists only where the schema was
+-- pushed, and production is not one of those places. Posting resolves its
+-- accounts from it, so create it here with the shape the Drizzle schema declares.
+CREATE TABLE IF NOT EXISTS "gl_account_mappings" (
+  "id" text PRIMARY KEY NOT NULL,
+  "organization_id" uuid NOT NULL REFERENCES "organizations"("id") ON DELETE CASCADE,
+  "mapping_name" text NOT NULL,
+  "description" text,
+  "account_type" text NOT NULL,
+  "transaction_type" text NOT NULL,
+  "gl_account_code" text NOT NULL,
+  "gl_account_name" text NOT NULL,
+  "gl_account_type" text,
+  "subsidiary_id" uuid REFERENCES "subsidiaries"("id") ON DELETE SET NULL,
+  "department_id" uuid REFERENCES "departments"("id") ON DELETE SET NULL,
+  "location_id" uuid REFERENCES "locations"("id") ON DELETE SET NULL,
+  "class_id" uuid REFERENCES "classes"("id") ON DELETE SET NULL,
+  "item_id" uuid REFERENCES "items"("id") ON DELETE SET NULL,
+  "item_category" text,
+  "priority" integer DEFAULT 0 NOT NULL,
+  "mapping_rules" jsonb,
+  "is_active" boolean DEFAULT true NOT NULL,
+  "is_default" boolean DEFAULT false NOT NULL,
+  "created_at" timestamp with time zone DEFAULT now() NOT NULL,
+  "updated_at" timestamp with time zone DEFAULT now() NOT NULL,
+  "created_by" text,
+  "updated_by" text
+);
+
+CREATE INDEX IF NOT EXISTS "gl_mappings_org_idx"
+  ON "gl_account_mappings" ("organization_id");
+CREATE INDEX IF NOT EXISTS "gl_mappings_account_type_idx"
+  ON "gl_account_mappings" ("account_type");
+CREATE INDEX IF NOT EXISTS "gl_mappings_transaction_type_idx"
+  ON "gl_account_mappings" ("transaction_type");
+CREATE INDEX IF NOT EXISTS "gl_mappings_priority_idx"
+  ON "gl_account_mappings" ("priority");
+CREATE INDEX IF NOT EXISTS "gl_mappings_active_idx"
+  ON "gl_account_mappings" ("is_active");
+CREATE INDEX IF NOT EXISTS "gl_mappings_dimension_idx"
+  ON "gl_account_mappings" (
+    "organization_id", "account_type", "subsidiary_id", "department_id",
+    "location_id", "class_id", "item_id"
+  );
+
+-- Tenant isolation, as 0083 applies to the tables it creates.
+ALTER TABLE "gl_account_mappings" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "gl_account_mappings" FORCE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "gl_account_mappings_tenant_isolation"
+  ON "gl_account_mappings";
+CREATE POLICY "gl_account_mappings_tenant_isolation" ON "gl_account_mappings"
+  USING ("organization_id" = NULLIF(current_setting('app.current_organization_id', true), '')::uuid)
+  WITH CHECK ("organization_id" = NULLIF(current_setting('app.current_organization_id', true), '')::uuid);
+
 -- 0. Preflight --------------------------------------------------------------
 -- Deployed databases were not all built the same way: some tables come from the
 -- SQL migrations, others from a schema push, and the two disagree in places.
@@ -17,6 +73,7 @@
 DO $$
 DECLARE
   missing text;
+  found_elsewhere text;
 BEGIN
   SELECT string_agg(req.t || '.' || req.c, ', ' ORDER BY req.t, req.c)
     INTO missing
@@ -72,8 +129,30 @@ BEGIN
   );
 
   IF missing IS NOT NULL THEN
+    -- Say where the affected tables do exist, so a table that lives in more
+    -- than one schema, or has an older shape, can be told apart from the log.
+    SELECT string_agg(
+             tab.table_schema || '.' || tab.table_name || ' (' || tab.cols || ')',
+             '; ' ORDER BY tab.table_schema, tab.table_name)
+      INTO found_elsewhere
+    FROM (
+      SELECT col.table_schema, col.table_name,
+             string_agg(col.column_name, ', ' ORDER BY col.ordinal_position) AS cols
+      FROM information_schema.columns col
+      WHERE col.table_name IN ('revenue_schedules', 'time_entries',
+                               'time_entry_batches', 'subscriptions',
+                               'gl_account_mappings', 'gl_account_balances',
+                               'gl_audit_trail')
+        AND col.table_schema NOT IN ('pg_catalog', 'information_schema')
+        AND position(col.table_name || '.' IN missing) > 0
+      GROUP BY col.table_schema, col.table_name
+    ) tab;
+
     RAISE EXCEPTION
-      '0087_ledger_posting_foundation cannot run: missing columns: %', missing;
+      '0087_ledger_posting_foundation cannot run: missing columns: %', missing
+      USING DETAIL = format('current_schema=%s search_path=%s tables found: %s',
+                            current_schema(), current_setting('search_path'),
+                            COALESCE(found_elsewhere, 'none'));
   END IF;
 END $$;
 
