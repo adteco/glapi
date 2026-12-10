@@ -9,6 +9,74 @@
 -- 3. Let gl_account_mappings hold more than one non-default mapping per role.
 -- 4. Add the dimensions that labor-cost and subscription revenue posting need.
 
+-- 0. Preflight --------------------------------------------------------------
+-- Deployed databases were not all built the same way: some tables come from the
+-- SQL migrations, others from a schema push, and the two disagree in places.
+-- Report every column this migration depends on that is absent, in one error,
+-- instead of failing on the first one.
+DO $$
+DECLARE
+  missing text;
+BEGIN
+  SELECT string_agg(req.t || '.' || req.c, ', ' ORDER BY req.t, req.c)
+    INTO missing
+  FROM (VALUES
+    ('gl_transactions', 'transaction_date'),
+    ('gl_transactions', 'subsidiary_id'),
+    ('gl_transactions', 'period_id'),
+    ('gl_transactions', 'status'),
+    ('gl_transactions', 'source_transaction_id'),
+    ('gl_transaction_lines', 'account_id'),
+    ('gl_transaction_lines', 'transaction_id'),
+    ('gl_posting_rules', 'transaction_type_id'),
+    ('gl_posting_rules', 'subsidiary_id'),
+    ('gl_posting_rules', 'is_active'),
+    ('gl_posting_rules', 'effective_date'),
+    ('gl_audit_trail', 'table_name'),
+    ('gl_audit_trail', 'record_id'),
+    ('gl_audit_trail', 'timestamp'),
+    ('gl_account_balances', 'organization_id'),
+    ('gl_account_balances', 'account_id'),
+    ('gl_account_balances', 'subsidiary_id'),
+    ('gl_account_balances', 'period_id'),
+    ('gl_account_balances', 'class_id'),
+    ('gl_account_balances', 'department_id'),
+    ('gl_account_balances', 'location_id'),
+    ('gl_account_balances', 'currency_code'),
+    ('gl_account_mappings', 'organization_id'),
+    ('gl_account_mappings', 'account_type'),
+    ('gl_account_mappings', 'transaction_type'),
+    ('gl_account_mappings', 'is_default'),
+    ('time_entries', 'organization_id'),
+    ('time_entries', 'subsidiary_id'),
+    ('time_entries', 'entry_date'),
+    ('time_entries', 'status'),
+    ('time_entries', 'gl_transaction_id'),
+    ('time_entries', 'gl_posting_batch_id'),
+    ('time_entry_batches', 'organization_id'),
+    ('subscriptions', 'organization_id'),
+    ('revenue_schedules', 'organization_id'),
+    ('revenue_schedules', 'schedule_date'),
+    ('revenue_schedules', 'status'),
+    ('departments', 'id'),
+    ('classes', 'id'),
+    ('locations', 'id'),
+    ('subsidiaries', 'id')
+  ) AS req(t, c)
+  WHERE NOT EXISTS (
+    SELECT 1
+    FROM information_schema.columns col
+    WHERE col.table_schema = current_schema()
+      AND col.table_name = req.t
+      AND col.column_name = req.c
+  );
+
+  IF missing IS NOT NULL THEN
+    RAISE EXCEPTION
+      '0087_ledger_posting_foundation cannot run: missing columns: %', missing;
+  END IF;
+END $$;
+
 -- 1. gl_transactions -------------------------------------------------------
 DROP INDEX IF EXISTS "idx_gl_trans_date_sub";
 CREATE INDEX IF NOT EXISTS "idx_gl_trans_date_sub"
@@ -41,9 +109,30 @@ DROP INDEX IF EXISTS "idx_audit_table_record";
 CREATE INDEX IF NOT EXISTS "idx_audit_table_record"
   ON "gl_audit_trail" ("table_name", "record_id");
 
+-- The actor column is user_id where 0002 created the table and entity_id where
+-- the table was pushed from the Drizzle schema. Either way its index was UNIQUE
+-- on (actor, timestamp), which allowed one audit row per actor per instant.
+DROP INDEX IF EXISTS "idx_audit_user";
 DROP INDEX IF EXISTS "idx_audit_entity";
-CREATE INDEX IF NOT EXISTS "idx_audit_entity"
-  ON "gl_audit_trail" ("entity_id", "timestamp");
+DO $$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = current_schema()
+      AND table_name = 'gl_audit_trail' AND column_name = 'user_id'
+  ) THEN
+    CREATE INDEX IF NOT EXISTS "idx_audit_user"
+      ON "gl_audit_trail" ("user_id", "timestamp");
+  END IF;
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = current_schema()
+      AND table_name = 'gl_audit_trail' AND column_name = 'entity_id'
+  ) THEN
+    CREATE INDEX IF NOT EXISTS "idx_audit_entity"
+      ON "gl_audit_trail" ("entity_id", "timestamp");
+  END IF;
+END $$;
 
 -- 2. gl_account_balances ----------------------------------------------------
 DROP INDEX IF EXISTS "idx_balance_account_period";
