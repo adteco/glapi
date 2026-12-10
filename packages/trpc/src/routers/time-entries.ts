@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { authenticatedProcedure, adminProcedure, router } from '../trpc';
-import { TimeEntryService } from '@glapi/api-service';
+import { LaborCostPostingService, TimeEntryService } from '@glapi/api-service';
 import { TRPCError } from '@trpc/server';
 import { createReadOnlyAIMeta, createWriteAIMeta, createDeleteAIMeta } from '../ai-meta';
 import {
@@ -24,6 +24,8 @@ import {
   dateStringSchema,
   optionalPaginationInputSchema,
 } from '@glapi/types';
+
+const isoDateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 
 export const timeEntriesRouter = router({
   // ========== Time Entry CRUD Routes ==========
@@ -187,6 +189,65 @@ export const timeEntriesRouter = router({
     const service = new TimeEntryService(ctx.serviceContext, { db: ctx.db });
     return service.postToGL(input.timeEntryIds);
   }),
+
+  /**
+   * Post the cost of approved time for a subsidiary and date range to the
+   * general ledger as one balanced entry (cost of sales or expense against
+   * accrued labor), and mark the entries posted.
+   */
+  postLaborCost: adminProcedure
+    .input(
+      z.object({
+        subsidiaryId: z.string().uuid(),
+        periodStart: isoDateSchema,
+        periodEnd: isoDateSchema,
+        postingDate: isoDateSchema.optional(),
+        granularity: z.enum(['summary', 'detail']).default('summary'),
+        timeEntryIds: z.array(z.string().uuid()).max(50000).optional(),
+        description: z.string().trim().min(1).max(255).optional(),
+        idempotencyKey: z.string().trim().min(1).max(255),
+      }),
+    )
+    .mutation(async ({ ctx, input }) => {
+      const service = new LaborCostPostingService(ctx.serviceContext, { db: ctx.db });
+      return service.postLaborCost(
+        {
+          subsidiaryId: input.subsidiaryId!,
+          periodStart: input.periodStart!,
+          periodEnd: input.periodEnd!,
+          postingDate: input.postingDate,
+          granularity: input.granularity,
+          timeEntryIds: input.timeEntryIds,
+          description: input.description,
+        },
+        input.idempotencyKey!,
+      );
+    }),
+
+  /**
+   * Reverse a labor-cost posting batch: posts a reversing entry and returns
+   * the time entries to APPROVED.
+   */
+  reverseLaborCost: adminProcedure
+    .input(
+      z.object({
+        batchId: z.string().uuid(),
+        reversalDate: isoDateSchema,
+        reason: z.string().trim().min(1).max(2000),
+        idempotencyKey: z.string().trim().min(1).max(255),
+      }),
+    )
+    .mutation(async ({ ctx, input }) => {
+      const service = new LaborCostPostingService(ctx.serviceContext, { db: ctx.db });
+      return service.reverseLaborCost(
+        {
+          batchId: input.batchId!,
+          reversalDate: input.reversalDate!,
+          reason: input.reason!,
+        },
+        input.idempotencyKey!,
+      );
+    }),
 
   // ========== Labor Cost Rate Routes ==========
 

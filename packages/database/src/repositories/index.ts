@@ -257,3 +257,7 @@ export const purchaseOrderRepository: PurchaseOrderRepository = new PurchaseOrde
 export const purchaseOrderLineRepository: PurchaseOrderLineRepository = new PurchaseOrderLineRepository();
 export const purchaseOrderReceiptRepository: PurchaseOrderReceiptRepository = new PurchaseOrderReceiptRepository();
 export const ontologyExtensibilityRepository: OntologyExtensibilityRepository = new OntologyExtensibilityRepository();
+export * from './gl-ledger-repository';
+export * from './gl-account-mapping-resolver';
+export * from './labor-cost-posting-repository';
+export * from './subscription-revenue-recognition-repository';

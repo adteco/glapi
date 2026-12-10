@@ -9,7 +9,7 @@ import {
   index,
   uniqueIndex,
 } from "drizzle-orm/pg-core";
-import { relations } from "drizzle-orm";
+import { relations, sql } from "drizzle-orm";
 import { organizations } from "./organizations";
 import { performanceObligations } from "./performance-obligations";
 import { recognitionSourceEnum } from "./revenue-enums";
@@ -63,6 +63,9 @@ export const revenueSchedules = pgTable("revenue_schedules", {
     table.organizationId,
     table.projectContractVersionId,
   ),
+  recognitionQueueIdx: index('idx_revenue_schedules_recognition_queue')
+    .on(table.organizationId, table.scheduleDate)
+    .where(sql`${table.status} = 'scheduled'`),
   obligationVersionDateUnique: uniqueIndex('ux_revenue_schedules_obligation_version_date').on(
     table.performanceObligationId,
     table.scheduleVersion,

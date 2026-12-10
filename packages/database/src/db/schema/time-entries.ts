@@ -28,6 +28,9 @@ import { organizations } from './organizations';
 import { subsidiaries } from './subsidiaries';
 import { entities } from './entities';
 import { projects, projectCostCodes } from './projects';
+import { departments } from './departments';
+import { classes } from './classes';
+import { locations } from './locations';
 
 // ============================================================================
 // Enums
@@ -95,6 +98,11 @@ export const timeEntries = pgTable('time_entries', {
   projectId: uuid('project_id').references(() => projects.id),
   costCodeId: uuid('cost_code_id').references(() => projectCostCodes.id),
 
+  // Accounting dimensions carried onto the labor-cost GL lines
+  departmentId: uuid('department_id').references(() => departments.id),
+  classId: uuid('class_id').references(() => classes.id),
+  locationId: uuid('location_id').references(() => locations.id),
+
   // Time entry details
   entryDate: date('entry_date').notNull(),
   hours: numeric('hours', { precision: 6, scale: 2 }).notNull(),
@@ -156,6 +164,12 @@ export const timeEntries = pgTable('time_entries', {
   billableQueueIdx: index('idx_time_entries_billable_queue')
     .on(table.organizationId, table.projectId, table.entryDate)
     .where(sql`${table.isBillable} = true AND ${table.status} = 'APPROVED' AND ${table.invoicedAt} IS NULL`),
+  postingBatchIdx: index('idx_time_entries_posting_batch')
+    .on(table.glPostingBatchId)
+    .where(sql`${table.glPostingBatchId} IS NOT NULL`),
+  laborPostingIdx: index('idx_time_entries_labor_posting')
+    .on(table.organizationId, table.subsidiaryId, table.entryDate)
+    .where(sql`${table.status} = 'APPROVED' AND ${table.glTransactionId} IS NULL`),
   // Unique constraint for external ID per organization
   externalIdIdx: uniqueIndex('idx_time_entries_external').on(table.organizationId, table.externalSource, table.externalId),
 }));
@@ -305,6 +319,10 @@ export const timeEntryBatches = pgTable('time_entry_batches', {
   batchNumber: text('batch_number').notNull(),
   description: text('description'),
 
+  // Ledger scope and replay protection for posting batches
+  subsidiaryId: uuid('subsidiary_id').references(() => subsidiaries.id),
+  idempotencyKey: text('idempotency_key'),
+
   // Date range covered
   periodStart: date('period_start').notNull(),
   periodEnd: date('period_end').notNull(),
@@ -326,6 +344,8 @@ export const timeEntryBatches = pgTable('time_entry_batches', {
 
   // GL posting reference
   glPostingBatchId: uuid('gl_posting_batch_id'),
+  // Physical FK to gl_transactions is created in migration 0087.
+  glTransactionId: uuid('gl_transaction_id'),
 
   // Metadata
   metadata: jsonb('metadata'),
@@ -335,6 +355,9 @@ export const timeEntryBatches = pgTable('time_entry_batches', {
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
 }, (table) => ({
+  idempotencyIdx: uniqueIndex('ux_time_entry_batches_idempotency')
+    .on(table.organizationId, table.idempotencyKey)
+    .where(sql`${table.idempotencyKey} IS NOT NULL`),
   orgBatchIdx: uniqueIndex('idx_time_entry_batches_org_number').on(table.organizationId, table.batchNumber),
   periodIdx: index('idx_time_entry_batches_period').on(table.organizationId, table.periodStart, table.periodEnd),
   statusIdx: index('idx_time_entry_batches_status').on(table.organizationId, table.status),

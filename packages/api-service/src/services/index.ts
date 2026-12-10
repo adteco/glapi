@@ -43,6 +43,8 @@ export * from './project-billing-transition-service';
 export * from './project-revenue-plan-service';
 export * from './project-revenue-recognition-run-service';
 export * from './project-revenue-gl-posting-service';
+export * from './labor-cost-posting-service';
+export * from './subscription-revenue-recognition-service';
 export * from './project-contract-modification-service';
 export * from './project-revenue-recognition-reversal-service';
 export * from './project-reporting-service';
