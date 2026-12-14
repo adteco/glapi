@@ -18,13 +18,23 @@ test.describe('Landing Pages', () => {
     test('should display main heading', async ({ page }) => {
       const heading = page.locator('h1').first();
       await expect(heading).toBeVisible();
-      await expect(heading).toContainText('finance teams and developers');
+      await expect(heading).toContainText('hyperfast, API-first general ledger designed for the AI era');
+    });
+
+    test('leads from the vision to the invitation form', async ({ page }) => {
+      await page.getByRole('link', { name: 'Read our vision and why we built this' }).click();
+      await expect(page).toHaveURL(/#vision$/);
+      const story = page.getByRole('region', { name: 'Why we built GLAPI' });
+      await expect(story.getByText(/After 18 years/)).toBeInViewport();
+      await expect(story.getByLabel('Email for early access')).toBeVisible();
     });
 
     test('offers early access to the public beta', async ({ page }) => {
       await expect(page.getByRole('heading', { level: 1 })).toContainText('public beta');
+      await page.getByRole('link', { name: 'Request access' }).click();
+      await expect(page).toHaveURL(/#early-access$/);
       const email = page.getByLabel('Email for early access');
-      await expect(email).toBeVisible();
+      await expect(email).toBeInViewport();
       await email.fill('invalid');
       await page.getByRole('button', { name: 'Request an invite' }).click();
       await expect(email).toBeFocused();
