@@ -4,9 +4,16 @@ import { Pause, Play } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import styles from './home.module.css';
 
-const audiences = ['finance teams', 'developers', 'controllers', 'accountants', 'founders', 'CFOs'];
+const workflows = [
+  'post labor costs',
+  'bill projects',
+  'create invoices',
+  'track expenses',
+  'record payments',
+  'track time',
+];
 
-export function Audiences() {
+export function Workflows() {
   const [first, setFirst] = useState(0);
   const [paused, setPaused] = useState(true);
   const [hovered, setHovered] = useState(false);
@@ -22,23 +29,23 @@ export function Audiences() {
   useEffect(() => {
     if (paused || hovered) return;
     const timer = window.setInterval(() => {
-      setFirst((index) => (index + 1) % audiences.length);
+      setFirst((index) => (index + 1) % workflows.length);
     }, 3000);
     return () => window.clearInterval(timer);
   }, [paused, hovered]);
 
   return (
-    <div className={styles.audiences}>
-      <h2>An API-first general ledger for</h2>
+    <div className={styles.workflows}>
+      <h2>Use the API to</h2>
       <ul onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)}>
-        {audiences.map((_, offset) => {
-          const label = audiences[(first + offset) % audiences.length];
+        {workflows.map((_, offset) => {
+          const label = workflows[(first + offset) % workflows.length];
           return <li key={label}>{label}</li>;
         })}
       </ul>
       <button
         type="button"
-        aria-label={paused ? 'Play audience rotation' : 'Pause audience rotation'}
+        aria-label={paused ? 'Play workflow rotation' : 'Pause workflow rotation'}
         onClick={() => setPaused(!paused)}
         className={styles.pause}
       >

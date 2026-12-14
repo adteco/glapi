@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ArrowRight, ArrowUpRight, ShieldCheck } from 'lucide-react';
 import { AccountLink } from './_home/account-link';
-import { Audiences } from './_home/audiences';
+import { Workflows } from './_home/workflows';
 import { Signup } from './_home/signup';
 import styles from './_home/home.module.css';
 
@@ -22,7 +22,7 @@ export default function LandingPage() {
           </div>
           <h1>
             GLAPI is now in public&nbsp;beta.{' '}
-            <span>Post labor costs and recognize revenue directly from your software.</span>
+            <span>One general ledger for finance teams and developers.</span>
           </h1>
           <Signup />
         </section>
@@ -33,7 +33,7 @@ export default function LandingPage() {
             </a>
             <AccountLink />
           </nav>
-          <Audiences />
+          <Workflows />
           <Link href="/product" className={styles.explore}>
             Explore GLAPI <ArrowRight size={16} aria-hidden="true" />
           </Link>

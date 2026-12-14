@@ -68,7 +68,7 @@
 }
 
 .hero h1,
-.audiences {
+.workflows {
   font-size: clamp(2.1rem, 3.25vw, 3.6rem);
   font-weight: 500;
   line-height: 1.14;
@@ -76,7 +76,7 @@
 }
 
 .hero h1,
-.audiences h2 {
+.workflows h2 {
   color: var(--ink);
   margin: 0;
 }
@@ -168,32 +168,32 @@
   background: #304563;
 }
 
-.audiences {
+.workflows {
   position: relative;
   font-size: clamp(1.9rem, 2.9vw, 3rem);
   line-height: 1.18;
 }
 
-.audiences h2 {
+.workflows h2 {
   font: inherit;
   letter-spacing: inherit;
   max-width: 17ch;
   margin-bottom: 0.2em;
 }
-.audiences li {
+.workflows li {
   color: #738097;
   transition: color 450ms ease-out;
 }
-.audiences li:first-child {
+.workflows li:first-child {
   color: var(--blue);
 }
-.audiences li:nth-child(2) {
+.workflows li:nth-child(2) {
   color: #4f617d;
 }
-.audiences li:nth-child(3) {
+.workflows li:nth-child(3) {
   color: #5e708c;
 }
-.audiences li:nth-child(4) {
+.workflows li:nth-child(4) {
   color: #697994;
 }
 .pause {
@@ -278,12 +278,12 @@
   .nav a:first-child svg {
     display: none;
   }
-  .audiences {
+  .workflows {
     font-size: 1.7rem;
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .audiences li,
+  .workflows li,
   .primary,
   .explore {
     transition: none;

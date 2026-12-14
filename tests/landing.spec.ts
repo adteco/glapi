@@ -18,6 +18,7 @@ test.describe('Landing Pages', () => {
     test('should display main heading', async ({ page }) => {
       const heading = page.locator('h1').first();
       await expect(heading).toBeVisible();
+      await expect(heading).toContainText('finance teams and developers');
     });
 
     test('offers early access to the public beta', async ({ page }) => {
@@ -25,16 +26,16 @@ test.describe('Landing Pages', () => {
       const email = page.getByLabel('Email for early access');
       await expect(email).toBeVisible();
       await email.fill('invalid');
-      await page.getByRole('button', { name: 'Request access' }).click();
+      await page.getByRole('button', { name: 'Request an invite' }).click();
       await expect(email).toBeFocused();
       expect(await email.evaluate((field: HTMLInputElement) => field.validity.valid)).toBe(false);
     });
 
     test('respects reduced motion and allows manual rotation control', async ({ page }) => {
       await page.emulateMedia({ reducedMotion: 'reduce' });
-      await page.getByRole('button', { name: 'Play audience rotation' }).click();
-      await page.getByRole('button', { name: 'Pause audience rotation' }).click();
-      await expect(page.getByRole('button', { name: 'Play audience rotation' })).toBeVisible();
+      await page.getByRole('button', { name: 'Play workflow rotation' }).click();
+      await page.getByRole('button', { name: 'Pause workflow rotation' }).click();
+      await expect(page.getByRole('button', { name: 'Play workflow rotation' })).toBeVisible();
     });
 
     test('should have navigation menu', async ({ page }) => {

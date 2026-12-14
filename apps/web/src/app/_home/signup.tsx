@@ -13,7 +13,8 @@ export function Signup() {
     <div aria-live="polite">
       {state === 'joined' ? (
         <p className={styles.confirmation}>
-          <CircleCheck aria-hidden="true" /> You’re on the early access list.
+          <CircleCheck aria-hidden="true" /> You’re on the list. We’ll email you when your
+          invitation is ready.
         </p>
       ) : (
         <form action={submit} className="ph-no-capture">
@@ -37,7 +38,8 @@ export function Signup() {
               aria-invalid={state === 'invalid'}
             />
             <button className={styles.primary} type="submit" disabled={pending}>
-              {pending ? 'Saving…' : 'Request access'} <ArrowRight size={17} aria-hidden="true" />
+              {pending ? 'Saving…' : 'Request an invite'}{' '}
+              <ArrowRight size={17} aria-hidden="true" />
             </button>
           </div>
           <p id="beta-help" className={styles.help}>
