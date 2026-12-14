@@ -19,6 +19,8 @@ import * as accounts from './accounts';
 import * as entities from './entities';
 import * as addresses from './addresses';
 import * as auth from './auth';
+import { earlyAccessSignups } from './early-access';
+export { earlyAccessSignups };
 import * as projects from './projects';
 import * as projectTypes from './project-types';
 import * as projectProgress from './project-progress';
@@ -199,6 +201,7 @@ export const schema = {
   ...entities,
   ...addresses,
   ...auth,
+  earlyAccessSignups,
   ...projects,
   ...projectTypes,
   ...projectProgress,

@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useRef, useEffect, useCallback } from 'react';
+import { usePathname } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -77,6 +78,11 @@ interface ConfirmationState {
 // ============================================================================
 
 export function ConversationalLedger() {
+  const pathname = usePathname();
+  return pathname === '/' ? null : <LedgerChat />;
+}
+
+function LedgerChat() {
   const posthog = usePostHog();
   const [messages, setMessages] = useState<Message[]>([
     {

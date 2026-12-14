@@ -11,7 +11,7 @@ test.describe('Landing Pages', () => {
     });
 
     test('should display hero section', async ({ page }) => {
-      const hero = page.locator('[data-testid="hero"], .hero, section:first-of-type');
+      const hero = page.getByTestId('hero');
       await expect(hero).toBeVisible();
     });
 
@@ -20,11 +20,21 @@ test.describe('Landing Pages', () => {
       await expect(heading).toBeVisible();
     });
 
-    test('should display CTA button', async ({ page }) => {
-      const ctaButton = page.locator(
-        'a:has-text("Get Started"), button:has-text("Get Started"), a:has-text("Sign Up"), a:has-text("Try")'
-      ).first();
-      await expect(ctaButton).toBeVisible();
+    test('offers early access to the public beta', async ({ page }) => {
+      await expect(page.getByRole('heading', { level: 1 })).toContainText('public beta');
+      const email = page.getByLabel('Email for early access');
+      await expect(email).toBeVisible();
+      await email.fill('invalid');
+      await page.getByRole('button', { name: 'Request access' }).click();
+      await expect(email).toBeFocused();
+      expect(await email.evaluate((field: HTMLInputElement) => field.validity.valid)).toBe(false);
+    });
+
+    test('respects reduced motion and allows manual rotation control', async ({ page }) => {
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await page.getByRole('button', { name: 'Play audience rotation' }).click();
+      await page.getByRole('button', { name: 'Pause audience rotation' }).click();
+      await expect(page.getByRole('button', { name: 'Play audience rotation' })).toBeVisible();
     });
 
     test('should have navigation menu', async ({ page }) => {
@@ -46,13 +56,6 @@ test.describe('Landing Pages', () => {
       await signInLink.click();
 
       await expect(page).toHaveURL(/sign-in|login|auth/);
-    });
-
-    test('should display features section', async ({ page }) => {
-      const features = page.locator(
-        '[data-testid="features"], .features, section:has-text("Features")'
-      );
-      // Features section may or may not be on home page
     });
 
     test('should display footer', async ({ page }) => {
@@ -222,7 +225,7 @@ test.describe('Landing Pages', () => {
       await page.setViewportSize({ width: 375, height: 667 });
 
       // Hero should still be visible
-      const hero = page.locator('[data-testid="hero"], .hero, section:first-of-type');
+      const hero = page.getByTestId('hero');
       await expect(hero).toBeVisible();
     });
 
@@ -230,7 +233,7 @@ test.describe('Landing Pages', () => {
       await page.goto('/');
       await page.setViewportSize({ width: 768, height: 1024 });
 
-      const hero = page.locator('[data-testid="hero"], .hero, section:first-of-type');
+      const hero = page.getByTestId('hero');
       await expect(hero).toBeVisible();
     });
 
