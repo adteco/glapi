@@ -54,36 +54,45 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v4
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+
+      - name: Cache Bun packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.bun/install/cache
+          key: ${{ runner.os }}-bun-${{ hashFiles('bun.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-bun-
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: "22"
-          cache: "pnpm"
 
       - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+        run: bun install --frozen-lockfile
 
       - name: Set test database URL
         run: echo "DATABASE_URL=postgresql://postgres:postgres@localhost:5432/glapi_test" >> $GITHUB_ENV
 
       - name: Materialize and verify disposable test schema
-        run: pnpm db:push:verified
+        run: bun run db:push:verified
 
       - name: Build packages
-        run: pnpm turbo build --filter=@glapi/trpc --filter=@glapi/api-service --filter=@glapi/database --filter=@glapi/auth
+        run: bunx turbo build --filter=@glapi/trpc --filter=@glapi/api-service --filter=@glapi/database --filter=@glapi/auth
 
       - name: Start API server
         run: |
-          pnpm --filter @glapi/api-fastify dev &
+          bun run --cwd apps/api-fastify dev &
           sleep 10
         env:
           PORT: 3031
 
       - name: Run API tests
-        run: pnpm playwright test --project=api-tests
+        run: bunx playwright test --project=api-tests
         continue-on-error: true
 
       - name: Upload API test results
@@ -120,29 +129,38 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v4
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+
+      - name: Cache Bun packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.bun/install/cache
+          key: ${{ runner.os }}-bun-${{ hashFiles('bun.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-bun-
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: "22"
-          cache: "pnpm"
 
       - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+        run: bun install --frozen-lockfile
 
       - name: Install Playwright Browsers
-        run: pnpm playwright install --with-deps chromium
+        run: bunx playwright install --with-deps chromium
 
       - name: Set test database URL
         run: echo "DATABASE_URL=postgresql://postgres:postgres@localhost:5432/glapi_test" >> $GITHUB_ENV
 
       - name: Materialize and verify disposable test schema
-        run: pnpm db:push:verified
+        run: bun run db:push:verified
 
       - name: Build all apps
-        run: pnpm build
+        run: bun run build
         env:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/glapi_test
           BETTER_AUTH_SECRET: test-better-auth-secret-test-better-auth-secret
@@ -153,26 +171,26 @@ jobs:
       - name: Start services
         run: |
           # Start API server
-          PORT=3031 pnpm --filter @glapi/api-fastify start &
+          PORT=3031 bun run --cwd apps/api-fastify start &
           # Start web app
-          pnpm --filter web start &
+          bun run --cwd apps/web start &
           # Wait for services to be ready
           npx wait-on http://localhost:3031/health http://localhost:3000 --timeout 60000
         env:
           NEXT_PUBLIC_API_URL: http://localhost:3031
 
       - name: Provision Better Auth smoke-test user
-        run: pnpm test:provision-auth
+        run: bun run test:provision-auth
 
       - name: Seed application smoke-test tenant
-        run: pnpm --filter @glapi/database seed:e2e-smoke
+        run: bun run --cwd packages/database seed:e2e-smoke
 
       - name: Run E2E tests
         run: |
           if [[ "${{ github.event_name }}" == "workflow_dispatch" && "${{ inputs.full_regression }}" == "true" ]]; then
-            pnpm playwright test --project=chromium
+            bunx playwright test --project=chromium
           else
-            pnpm playwright test --project=smoke
+            bunx playwright test --project=smoke
           fi
         env:
           CI: true
@@ -226,14 +244,23 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v4
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+
+      - name: Cache Bun packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.bun/install/cache
+          key: ${{ runner.os }}-bun-${{ hashFiles('bun.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-bun-
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: "22"
-          cache: "pnpm"
 
       - name: Setup Java (for Karate)
         uses: actions/setup-java@v4
@@ -242,23 +269,23 @@ jobs:
           java-version: "17"
 
       - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+        run: bun install --frozen-lockfile
 
       - name: Set test database URL
         run: echo "DATABASE_URL=postgresql://postgres:postgres@localhost:5432/glapi_test" >> $GITHUB_ENV
 
       - name: Materialize and verify disposable test schema
-        run: pnpm db:push:verified
+        run: bun run db:push:verified
 
       - name: Backfill entity roles
-        run: pnpm --filter @glapi/database backfill:entity-roles -- --write
+        run: bun run --cwd packages/database backfill:entity-roles -- --write
         continue-on-error: true
 
       - name: Build packages
-        run: pnpm turbo build --filter=@glapi/trpc --filter=@glapi/api-service --filter=@glapi/database --filter=@glapi/auth
+        run: bunx turbo build --filter=@glapi/trpc --filter=@glapi/api-service --filter=@glapi/database --filter=@glapi/auth
 
       - name: Provision Better Auth test data
-        run: pnpm test:provision-auth
+        run: bun run test:provision-auth
         continue-on-error: true
         env:
           BETTER_AUTH_TEST_EMAIL: ${{ secrets.BETTER_AUTH_TEST_EMAIL }}
@@ -266,14 +293,14 @@ jobs:
 
       - name: Start API server
         run: |
-          pnpm --filter @glapi/api-fastify dev &
+          bun run --cwd apps/api-fastify dev &
           sleep 15
         env:
           PORT: 3031
           AUTH_PROVIDER_MODE: dual
 
       - name: Run Karate auth tests
-        run: pnpm test:karate:auth
+        run: bun run test:karate:auth
         continue-on-error: true
         env:
           KARATE_BASE_URL: http://localhost:3031
@@ -281,10 +308,10 @@ jobs:
           KARATE_API_KEY: glapi_test_sk_1234567890abcdef
 
       - name: Install Playwright Browsers
-        run: pnpm playwright install --with-deps chromium
+        run: bunx playwright install --with-deps chromium
 
       - name: Run Playwright Better Auth API tests
-        run: pnpm playwright test --project=betterauth-api
+        run: bunx playwright test --project=betterauth-api
         continue-on-error: true
         env:
           CI: true

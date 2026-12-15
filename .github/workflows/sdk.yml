@@ -28,33 +28,30 @@ jobs:
         with:
           node-version: '22'
 
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v4
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
 
-      - name: Get pnpm store directory
-        shell: bash
-        run: |
-          echo "STORE_PATH=$(pnpm store path --silent)" >> $GITHUB_ENV
-
-      - name: Setup pnpm cache
+      - name: Cache Bun packages
         uses: actions/cache@v4
         with:
-          path: ${{ env.STORE_PATH }}
-          key: ${{ runner.os }}-pnpm-store-${{ hashFiles('**/pnpm-lock.yaml') }}
+          path: ~/.bun/install/cache
+          key: ${{ runner.os }}-bun-${{ hashFiles('bun.lock') }}
           restore-keys: |
-            ${{ runner.os }}-pnpm-store-
+            ${{ runner.os }}-bun-
 
       - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+        run: bun install --frozen-lockfile
 
       - name: Generate SDK from OpenAPI
-        run: pnpm --filter @glapi/sdk generate
+        run: bun run --cwd packages/sdk generate
 
       - name: Type check SDK
-        run: pnpm --filter @glapi/sdk type-check
+        run: bun run --cwd packages/sdk type-check
 
       - name: Build SDK
-        run: pnpm --filter @glapi/sdk build
+        run: bun run --cwd packages/sdk build
 
       - name: Verify SDK exports
         run: |
@@ -115,9 +112,11 @@ jobs:
   #       with:
   #         node-version: '22'
   #         registry-url: 'https://registry.npmjs.org'
-  #     - uses: pnpm/action-setup@v4
-  #     - run: pnpm install --frozen-lockfile
-  #     - run: pnpm --filter @glapi/sdk build
-  #     - run: pnpm --filter @glapi/sdk publish --no-git-checks
+  #     - uses: oven-sh/setup-bun@v2
+  #       with:
+  #         bun-version-file: package.json
+  #     - run: bun install --frozen-lockfile
+  #     - run: bun run --cwd packages/sdk build
+  #     - run: cd packages/sdk && bun publish
   #       env:
   #         NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

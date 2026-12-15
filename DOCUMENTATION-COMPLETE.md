@@ -151,7 +151,7 @@ packages/trpc/
 
 ```bash
 # Start the documentation server
-pnpm --filter docs dev
+bun run --cwd apps/docs dev
 
 # Visit: http://localhost:3032
 ```
@@ -160,21 +160,21 @@ pnpm --filter docs dev
 
 ```bash
 # After making changes to tRPC routers
-pnpm --filter @glapi/trpc generate-openapi
+bun run --cwd packages/trpc generate-openapi
 ```
 
 ### Regenerate Endpoint Docs
 
 ```bash
 # From packages/trpc directory
-pnpm exec tsx scripts/generate-all-docs.ts
+bunx tsx scripts/generate-all-docs.ts
 ```
 
 ### Regenerate Object Docs
 
 ```bash
 # From packages/trpc directory
-pnpm exec tsx scripts/generate-object-docs.ts
+bunx tsx scripts/generate-object-docs.ts
 ```
 
 ## 📚 Documentation URLs
@@ -301,13 +301,13 @@ When you add/modify API endpoints or database schemas:
 1. **Update the code** (tRPC routers or Drizzle schemas)
 2. **Regenerate OpenAPI spec**:
    ```bash
-   pnpm --filter @glapi/trpc generate-openapi
+   bun run --cwd packages/trpc generate-openapi
    ```
 3. **Regenerate docs** (if needed):
    ```bash
    cd packages/trpc
-   pnpm exec tsx scripts/generate-all-docs.ts      # For endpoints
-   pnpm exec tsx scripts/generate-object-docs.ts   # For objects
+   bunx tsx scripts/generate-all-docs.ts      # For endpoints
+   bunx tsx scripts/generate-object-docs.ts   # For objects
    ```
 4. **Review and enhance** the generated documentation
 5. **Test in the playground** at `/api-reference`

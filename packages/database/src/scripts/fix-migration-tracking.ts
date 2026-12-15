@@ -65,7 +65,7 @@ async function fixMigrationTracking() {
       }
     }
     
-    console.log('\n✅ Migration tracking fixed! You can now run pnpm db:migrate to apply the new items migration.');
+    console.log('\n✅ Migration tracking fixed! You can now run bun run db:migrate to apply the new items migration.');
     
   } catch (error) {
     console.error('Error fixing migration tracking:', error);

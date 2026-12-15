@@ -70,7 +70,7 @@ const orgCache = new Map<string, { id: string; name: string; betterAuthOrgId?: s
 const entityIdCache = new Map<string, string>();
 
 const AUTH_MAPPING_RECONCILIATION_COMMAND =
-  'pnpm --filter @glapi/database reconcile:better-auth -- --write';
+  'bun run --cwd packages/database reconcile:better-auth -- --write';
 
 function parseBooleanEnvFlag(value: string | undefined): boolean | undefined {
   if (!value) {

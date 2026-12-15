@@ -1,0 +1,3 @@
+[install]
+# Each workspace only sees the dependencies it declares (same strictness pnpm gave us).
+linker = "isolated"

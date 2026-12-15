@@ -125,7 +125,7 @@ All of the following tables have RLS enabled with FORCE and appropriate policies
 
 ### Migration Strategy
 
-**IMPORTANT: Drizzle Kit migrations (`pnpm db:migrate`) are unreliable in this codebase. Always use direct `psql` execution for migrations.**
+**IMPORTANT: Drizzle Kit migrations (`bun run db:migrate`) are unreliable in this codebase. Always use direct `psql` execution for migrations.**
 
 ### Running Migrations
 

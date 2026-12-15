@@ -99,8 +99,8 @@ Our development process follows these key principles:
 4. **Database Migrations:**
    * Generate and apply database migrations using Drizzle Kit.
    * Commands:
-     * `pnpm run db:generate`: Generate migration files.
-     * `pnpm run db:migrate`: Apply migrations to the database.
+     * `bun run db:generate`: Generate migration files.
+     * `bun run db:migrate`: Apply migrations to the database.
    * Ensure migrations are reversible when possible.
    * Include seed data for testing if appropriate.
 
@@ -318,7 +318,7 @@ Every tRPC procedure that should be accessible to the AI assistant needs AI meta
 4. **Regenerate AI Tools:**
    After modifying procedures, run:
    ```bash
-   pnpm --filter @glapi/trpc generate:ai-tools
+   bun run --cwd packages/trpc generate:ai-tools
    ```
 
 5. **Documentation:**
@@ -404,7 +404,7 @@ For each new entity type (e.g., subsidiary, department, location, class), ensure
 
 ### AI Integration
 - [ ] AI metadata added to tRPC procedures using helper functions (`createReadOnlyAIMeta`, `createWriteAIMeta`, `createDeleteAIMeta`)
-- [ ] AI tools regenerated (`pnpm --filter @glapi/trpc generate:ai-tools`)
+- [ ] AI tools regenerated (`bun run --cwd packages/trpc generate:ai-tools`)
 - [ ] Tool names follow snake_case convention (e.g., `list_customers`, `create_invoice`)
 - [ ] Risk levels set appropriately (LOW for reads, MEDIUM for writes, HIGH for deletes)
 - [ ] Required permissions defined in metadata

@@ -1297,7 +1297,7 @@ Before (Current):
 
 After (Proposed):
 1. Add TRPC router procedure with `x-ai-*` annotations
-2. Run `pnpm generate:ai-tools`
+2. Run `bun run generate:ai-tools`
 3. Done - AI capability automatically available
 
 **Example workflow:**
@@ -1742,7 +1742,7 @@ groups:
 2. Add scripts to `packages/trpc/package.json`:
    ```json
    "generate:ai-tools": "tsx scripts/generate-ai-tools.ts",
-   "generate:api": "pnpm generate-openapi && pnpm generate:ai-tools"
+   "generate:api": "bun run generate-openapi && bun run generate:ai-tools"
    ```
 
 3. Create `packages/trpc/scripts/watch-ai-tools.ts` for dev mode
@@ -1955,20 +1955,20 @@ Each stage is independently rollback-able:
 ### Build-Time Validation
 ```bash
 # Generate OpenAPI spec
-pnpm --filter @glapi/trpc generate-openapi
+bun run --cwd packages/trpc generate-openapi
 
 # Generate AI tools from spec
-pnpm --filter @glapi/trpc generate-ai-tools
+bun run --cwd packages/trpc generate-ai-tools
 
 # Verify TypeScript compiles
-pnpm type-check
+bun run type-check
 
 # Run AI-related tests
-pnpm test --filter="**/ai/**"
+bun run test --filter="**/ai/**"
 ```
 
 ### Runtime Testing
-1. Start dev server: `pnpm dev`
+1. Start dev server: `bun run dev`
 2. Open chat assistant in web app
 3. Test queries:
    - "List all customers" → Should return customer list
@@ -1981,7 +1981,7 @@ pnpm test --filter="**/ai/**"
 ### Integration Tests
 ```bash
 # Run existing AI tests
-pnpm --filter web test:run -- src/lib/ai
+bun run --cwd apps/web test:run -- src/lib/ai
 ```
 
 ### LLM Evaluation & Regression
@@ -2025,11 +2025,11 @@ Critical requirement: AI tools must automatically update when the OpenAPI spec c
 
 ```bash
 # Combined generation command
-pnpm generate:api    # Runs both in sequence
+bun run generate:api    # Runs both in sequence
 
 # Individual commands
-pnpm --filter @glapi/trpc generate-openapi    # Step 1: OpenAPI from routers
-pnpm --filter @glapi/trpc generate-ai-tools   # Step 2: AI tools from OpenAPI
+bun run --cwd packages/trpc generate-openapi    # Step 1: OpenAPI from routers
+bun run --cwd packages/trpc generate-ai-tools   # Step 2: AI tools from OpenAPI
 ```
 
 ### File Watcher (Development)
@@ -2043,7 +2043,7 @@ chokidar.watch('src/routers/**/*.ts', {
   ignoreInitial: true
 }).on('change', async (path) => {
   console.log(`Router changed: ${path}`);
-  await exec('pnpm generate:api');
+  await exec('bun run generate:api');
   console.log('AI tools regenerated');
 });
 ```
@@ -2054,7 +2054,7 @@ chokidar.watch('src/routers/**/*.ts', {
 # .github/workflows/ci.yml
 - name: Verify AI tools are up-to-date
   run: |
-    pnpm generate:api
+    bun run generate:api
     git diff --exit-code apps/web/src/lib/ai/generated/
     # Fails if generated files differ from committed
 ```
@@ -2063,7 +2063,7 @@ chokidar.watch('src/routers/**/*.ts', {
 
 ```bash
 # .husky/pre-commit
-pnpm generate:api
+bun run generate:api
 git add apps/web/src/lib/ai/generated/
 ```
 

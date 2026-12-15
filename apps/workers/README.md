@@ -20,11 +20,11 @@ cp .env.example .env
 vim .env
 
 # Development mode (with hot reload)
-pnpm dev
+bun run dev
 
 # Production build
-pnpm build
-pnpm start
+bun run build
+bun run start
 ```
 
 ## Configuration

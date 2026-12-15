@@ -8,26 +8,26 @@ Run from the repository root (`glapi`) or inside `apps/docs`:
 
 ```bash
 # Sync OpenAPI 3.0 -> 3.1 contract (public/api/openapi.json -> src/api/openapi.json)
-pnpm --filter docs generate:openapi
+bun run --cwd apps/docs generate:openapi
 
 # Local Astro dev server (http://localhost:3032/docs)
-pnpm --filter docs dev
+bun run --cwd apps/docs dev
 
 # Full production build (dist/client/docs/)
-pnpm docs:build
+bun run docs:build
 
 # OpenAPI sync check + Astro/Worker typecheck + nimbus-docs lint + Worker unit tests
-pnpm docs:check
+bun run docs:check
 
 # Verify built llms.txt, llms-full.txt, OpenAPI 3.1, and HTML outputs
-pnpm docs:verify
+bun run docs:verify
 
 # Dry-run Cloudflare Worker deployment
-pnpm --filter docs exec wrangler deploy --dry-run
+bun run --cwd apps/docs wrangler deploy --dry-run
 
 # Local Cloudflare Worker preview + MCP smoke test
-pnpm --filter docs preview:cf
-DOCS_MCP_URL=http://127.0.0.1:3032/docs/mcp pnpm docs:smoke:mcp
+bun run --cwd apps/docs preview:cf
+DOCS_MCP_URL=http://127.0.0.1:3032/docs/mcp bun run docs:smoke:mcp
 ```
 
 ## Architecture Notes

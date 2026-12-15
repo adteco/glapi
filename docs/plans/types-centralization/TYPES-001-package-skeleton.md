@@ -56,9 +56,9 @@ Create the package structure as specified below.
 ### 3. Verify
 
 ```bash
-pnpm --filter @glapi/types test
-pnpm --filter @glapi/types type-check
-pnpm --filter @glapi/types build
+bun run --cwd packages/types test
+bun run --cwd packages/types type-check
+bun run --cwd packages/types build
 ```
 
 ---
@@ -223,19 +223,19 @@ mkdir -p packages/types/tests
 
 1. **Workspace Recognition**
    ```bash
-   pnpm list --filter @glapi/types
+   bun pm ls | grep @glapi/types
    ```
    Should show the package.
 
 2. **Build Test**
    ```bash
-   pnpm --filter @glapi/types build
+   bun run --cwd packages/types build
    ```
    Should complete without errors.
 
 3. **Type Check**
    ```bash
-   pnpm --filter @glapi/types type-check
+   bun run --cwd packages/types type-check
    ```
    Should pass.
 

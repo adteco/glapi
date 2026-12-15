@@ -8,8 +8,8 @@
  * the default 'USER' role to each.
  *
  * Usage:
- *   pnpm --filter @glapi/database backfill:entity-roles          # Dry run
- *   pnpm --filter @glapi/database backfill:entity-roles -- --write  # Apply changes
+ *   bun run --cwd packages/database backfill:entity-roles          # Dry run
+ *   bun run --cwd packages/database backfill:entity-roles -- --write  # Apply changes
  */
 
 import { sql } from 'drizzle-orm';

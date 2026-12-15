@@ -86,9 +86,9 @@ Follow the pattern below for each router.
 ### 3. Verify
 
 ```bash
-pnpm --filter @glapi/trpc type-check
-pnpm --filter @glapi/trpc test
-pnpm build
+bun run --cwd packages/trpc type-check
+bun run --cwd packages/trpc test
+bun run build
 ```
 
 ---
@@ -425,16 +425,16 @@ For each router:
 
 ```bash
 # Full type check
-pnpm --filter @glapi/trpc type-check
+bun run --cwd packages/trpc type-check
 
 # Run all tests
-pnpm --filter @glapi/trpc test
+bun run --cwd packages/trpc test
 
 # Build all packages
-pnpm build
+bun run build
 
 # Generate OpenAPI (should still work)
-pnpm --filter @glapi/trpc generate-openapi
+bun run --cwd packages/trpc generate-openapi
 ```
 
 ---

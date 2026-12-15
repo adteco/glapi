@@ -32,8 +32,8 @@ Environment:
 ```bash
 cp .env.local.example .env.local
 # add: ANTHROPIC_API_KEY=<key>
-pnpm install
-pnpm dev    # or pnpm dev:all when MCP server required
+bun install
+bun run dev    # or bun run dev:all when MCP server required
 ```
 
 Be sure migrations `packages/database/drizzle/0009_fix_criterion_acceptance_criteria.sql`,

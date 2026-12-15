@@ -3,7 +3,7 @@
  * Generate OpenAPI specification from tRPC routers
  *
  * Usage:
- *   pnpm --filter @glapi/trpc generate-openapi
+ *   bun run --cwd packages/trpc generate-openapi
  */
 
 import { writeFileSync, mkdirSync } from 'fs';

@@ -2,10 +2,10 @@
 
 set -euo pipefail
 
-output="$(pnpm --filter @glapi/database db:push --force 2>&1)"
+output="$(bun run --cwd packages/database db:push --force 2>&1)"
 printf '%s\n' "$output"
 
-if grep -Eq '(^|[[:space:]])error:|DrizzleQueryError|ERR_PNPM' <<<"$output"; then
+if grep -Eq '(^|[[:space:]])error:|DrizzleQueryError' <<<"$output"; then
   echo "Schema push reported an error even though the underlying CLI returned success." >&2
   exit 1
 fi

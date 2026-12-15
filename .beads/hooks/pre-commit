@@ -74,7 +74,7 @@ echo -n "Checking for potential secrets... "
 
 # Only scan staged changes. Scanning the whole working tree will flag local/ignored files
 # like playwright auth state and editor settings, and will produce many false positives.
-STAGED_FILES=$(git diff --cached --name-only --diff-filter=ACMR | grep -E "\.(ts|tsx|js|jsx|json)$" | grep -v -E "^(pnpm-lock\.yaml|package(-lock)?\.json)$" || true)
+STAGED_FILES=$(git diff --cached --name-only --diff-filter=ACMR | grep -E "\.(ts|tsx|js|jsx|json)$" | grep -v -E "^(bun\.lock|package(-lock)?\.json)$" || true)
 
 # High-confidence patterns:
 # - Assigning secret-ish keys to long string literals
@@ -98,16 +98,16 @@ else
 fi
 
 # 3. Run TypeScript check
-run_check_with_output "TypeScript" "pnpm type-check"
+run_check_with_output "TypeScript" "bun run type-check"
 
 # 4. Run linting
-run_check_with_output "ESLint" "pnpm lint"
+run_check_with_output "ESLint" "bun run lint"
 
-# 5. Check if package-lock exists (should only have pnpm-lock.yaml)
+# 5. Check if package-lock exists (should only have bun.lock)
 echo -n "Checking for package-lock.json... "
 if [ -f "package-lock.json" ]; then
     echo -e "${RED}✗${NC}"
-    echo "  Found package-lock.json - this project uses pnpm"
+    echo "  Found package-lock.json - this project uses Bun"
     echo "  Run: rm package-lock.json"
     FAILED=1
 else
@@ -123,7 +123,7 @@ else
     echo -e "${YELLOW}⚠${NC}"
     echo "  Found uncommitted schema/migration files:"
     echo "$SCHEMA_CHANGES" | sed 's/^/    /'
-    echo "  Make sure to run: pnpm db:generate && pnpm db:migrate"
+    echo "  Make sure to run: bun run db:generate && bun run db:migrate"
 fi
 
 # 6.5. Auto-regenerate AI tools if TRPC routers changed
@@ -135,7 +135,7 @@ if [ -n "$TRPC_ROUTER_CHANGES" ] || [ -n "$TRPC_SCRIPT_CHANGES" ]; then
     echo -e "${YELLOW}🔄 TRPC changes detected - regenerating AI tools and OpenAPI...${NC}"
 
     # Run generation
-    if pnpm turbo run generate:ai-tools generate:openapi --filter=@glapi/trpc > /dev/null 2>&1; then
+    if bunx turbo run generate:ai-tools generate:openapi --filter=@glapi/trpc > /dev/null 2>&1; then
         # Check if generated files changed
         GENERATED_CHANGES=$(git status --porcelain apps/docs/public/api/openapi.json apps/web/src/lib/ai/generated/ 2>/dev/null)
 
@@ -149,7 +149,7 @@ if [ -n "$TRPC_ROUTER_CHANGES" ] || [ -n "$TRPC_SCRIPT_CHANGES" ]; then
         fi
     else
         echo -e "${RED}✗${NC} Generation failed!"
-        echo "  Run manually: pnpm turbo run generate:ai-tools generate:openapi --filter=@glapi/trpc"
+        echo "  Run manually: bunx turbo run generate:ai-tools generate:openapi --filter=@glapi/trpc"
         FAILED=1
     fi
     echo ""

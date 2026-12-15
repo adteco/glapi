@@ -255,16 +255,16 @@ const config: Partial<OpenAPIConfig> = {
 
 ```bash
 # Install dependencies
-pnpm install
+bun install
 
 # Generate SDK from OpenAPI spec
-pnpm generate
+bun run generate
 
 # Build the package
-pnpm build
+bun run build
 
 # Type check
-pnpm type-check
+bun run type-check
 ```
 
 ## License

@@ -10,7 +10,7 @@
  * - tools-manifest.json: Manifest with content hash for cache invalidation
  *
  * Usage:
- *   pnpm --filter @glapi/trpc generate-ai-tools
+ *   bun run --cwd packages/trpc generate-ai-tools
  *
  * @see docs/architecture/ai-openapi.md
  */

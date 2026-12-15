@@ -1,34 +1,27 @@
 # Build stage
 FROM node:22-alpine AS builder
 
-# Install pnpm
-RUN corepack enable && corepack prepare pnpm@10.6.4 --activate
+# Bun installs dependencies and runs build scripts; Node stays the runtime.
+COPY --from=oven/bun:1.4.5-alpine /usr/local/bin/bun /usr/local/bin/bun
+RUN ln -s /usr/local/bin/bun /usr/local/bin/bunx
 
 WORKDIR /app
 
 # Copy workspace configuration
-COPY pnpm-workspace.yaml package.json pnpm-lock.yaml ./
-COPY turbo.json ./
+COPY package.json bun.lock bunfig.toml turbo.json ./
 
-# Copy package files for all workspaces needed
-COPY packages/database/package.json ./packages/database/
-COPY apps/workers/package.json ./apps/workers/
+# A frozen Bun install needs every workspace listed in bun.lock to be present.
+COPY apps ./apps
+COPY packages ./packages
 
-# Install dependencies
-RUN pnpm install --frozen-lockfile
-
-# Copy source files
-COPY packages/database ./packages/database
-COPY apps/workers ./apps/workers
+# Install only what the workers app and the workspaces it depends on need
+RUN bun install --frozen-lockfile --filter @glapi/workers
 
 # Build the workers package
-RUN pnpm --filter @glapi/workers build
+RUN bun run --cwd apps/workers build
 
 # Production stage
 FROM node:22-alpine AS runner
-
-# Install pnpm for production dependencies
-RUN corepack enable && corepack prepare pnpm@10.6.4 --activate
 
 WORKDIR /app
 

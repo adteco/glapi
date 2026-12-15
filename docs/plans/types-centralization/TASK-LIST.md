@@ -104,28 +104,28 @@ TYPES-001 (Package Skeleton)
 # Create the types package
 mkdir -p packages/types/src
 cd packages/types
-pnpm init
+bun init
 ```
 
 ### Verify Changes
 ```bash
 # Type check all packages
-pnpm type-check
+bun run type-check
 
 # Run all tests
-pnpm test
+bun run test
 
 # Build all packages
-pnpm build
+bun run build
 ```
 
 ### Run Specific Tests
 ```bash
 # Types package tests
-pnpm --filter @glapi/types test
+bun run --cwd packages/types test
 
 # Integration tests
-pnpm --filter @glapi/integration-tests test
+bun run --cwd packages/integration-tests test
 ```
 
 ---

@@ -2317,7 +2317,7 @@ function loadGeneratedOpenApiSpec(): OpenAPIV3.Document {
   }
 
   throw new Error(
-    `Generated OpenAPI spec not found. Run pnpm --filter @glapi/trpc generate:openapi before starting the Fastify API. Checked: ${getOpenApiCandidates().join(', ')}`
+    `Generated OpenAPI spec not found. Run bun run --cwd packages/trpc generate:openapi before starting the Fastify API. Checked: ${getOpenApiCandidates().join(', ')}`
   );
 }
 

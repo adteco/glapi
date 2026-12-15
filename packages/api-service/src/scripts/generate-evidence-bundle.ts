@@ -84,7 +84,7 @@ async function main() {
 
   if (!args.packageId || !args.organizationId || !args.userId) {
     console.error(
-      'Usage: pnpm --filter @glapi/api-service evidence:bundle -- --package <id> --org <orgId> --user <userId> [--output ./evidence-bundles] [--inline]'
+      'Usage: bun run --cwd packages/api-service evidence:bundle -- --package <id> --org <orgId> --user <userId> [--output ./evidence-bundles] [--inline]'
     );
     process.exit(1);
   }

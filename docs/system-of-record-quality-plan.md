@@ -6,7 +6,7 @@ This plan translates the capabilities in `docs/system-of-record-roadmap.md` and 
 1. **Docs and tests ship with features** – every pull request that adds functionality must add/extend the relevant docs and test suites.
 2. **Executable specs** – prioritize automated tests (unit/integration/e2e/perf) over manual checklists wherever possible.
 3. **Traceability** – cross-reference doc pages and test files with the owning Bead ID for future audits.
-4. **Continuous validation** – CI must run the applicable suites (`pnpm lint`, `pnpm type-check`, package-specific tests, Playwright for UI, etc.) before merge.
+4. **Continuous validation** – CI must run the applicable suites (`bun run lint`, `bun run type-check`, package-specific tests, Playwright for UI, etc.) before merge.
 
 ## Coverage Matrix
 
@@ -38,7 +38,7 @@ This plan translates the capabilities in `docs/system-of-record-roadmap.md` and 
 1. **Before implementation:** update the Quality section of the relevant backlog entry with doc/test plan.
 2. **During development:** keep docs/tests in the same PR; reference Bead ID and affected doc/test files in commit messages.
 3. **Code review:** verify docs and tests exist and link back to this plan.
-4. **CI enforcement:** ensure `pnpm lint`, `pnpm type-check`, and relevant package tests + Playwright specs run automatically (glapi-zrw).
+4. **CI enforcement:** ensure `bun run lint`, `bun run type-check`, and relevant package tests + Playwright specs run automatically (glapi-zrw).
 5. **Release readiness:** update `DOCUMENTATION-COMPLETE.md` and `production-readiness-checklist.md` when epics complete.
 
 Refer back to this plan whenever scoping new work to maintain parity with the NetSuite-class quality bar.

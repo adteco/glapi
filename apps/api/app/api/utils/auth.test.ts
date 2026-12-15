@@ -195,7 +195,7 @@ describe('getServiceContext', () => {
 
     await expect(getServiceContext()).rejects.toThrow(
       new AuthenticationError(
-        'No internal entity mapping exists for Better Auth user ba_user_123. Run `pnpm --filter @glapi/database reconcile:better-auth -- --write` before enabling production authentication.'
+        'No internal entity mapping exists for Better Auth user ba_user_123. Run `bun run --cwd packages/database reconcile:better-auth -- --write` before enabling production authentication.'
       )
     );
     expect(mockCreateUserEntity).not.toHaveBeenCalled();

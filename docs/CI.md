@@ -12,10 +12,10 @@ The CI pipeline runs automatically on:
 
 | Check | Command | Description |
 |-------|---------|-------------|
-| **Lint** | `pnpm lint` | ESLint checks across all workspaces |
-| **Type Check** | `pnpm type-check` | TypeScript compilation checks |
-| **Test** | `pnpm turbo test` | Unit and integration tests |
-| **Build** | `pnpm build` | Full production build |
+| **Lint** | `bun run lint` | ESLint checks across all workspaces |
+| **Type Check** | `bun run type-check` | TypeScript compilation checks |
+| **Test** | `bunx turbo test` | Unit and integration tests |
+| **Build** | `bun run build` | Full production build |
 
 All checks must pass before a PR can be merged.
 
@@ -25,22 +25,22 @@ If CI fails, you can reproduce and fix issues locally:
 
 ```bash
 # 1. Install dependencies
-pnpm install
+bun install
 
 # 2. Run the specific check that failed
 
 # For lint failures:
-pnpm lint           # See all lint errors
-pnpm lint:fix       # Auto-fix where possible
+bun run lint           # See all lint errors
+bun run lint:fix       # Auto-fix where possible
 
 # For type errors:
-pnpm type-check
+bun run type-check
 
 # For test failures:
-pnpm turbo test --filter='./packages/*'
+bunx turbo test --filter='./packages/*'
 
 # For build failures:
-pnpm build
+bun run build
 ```
 
 ### Workspace-Specific Commands
@@ -49,14 +49,14 @@ To run checks on a specific workspace:
 
 ```bash
 # Lint a specific package
-pnpm --filter @glapi/api lint
-pnpm --filter @glapi/database lint
+bun run --cwd apps/api lint
+bun run --cwd packages/database lint
 
 # Type-check a specific package
-pnpm --filter web type-check
+bun run --cwd apps/web type-check
 
 # Run tests for a specific package
-pnpm --filter @glapi/business test
+bun run --cwd packages/business test
 ```
 
 ## Build Metrics
@@ -66,7 +66,7 @@ The CI pipeline tracks build duration and reports it in the GitHub Actions summa
 ## Caching
 
 The pipeline uses:
-- **pnpm cache**: Node modules are cached based on `pnpm-lock.yaml`
+- **Bun package cache**: `~/.bun/install/cache` is cached based on `bun.lock`
 - **Turborepo remote cache** (optional): Set `TURBO_TOKEN` and `TURBO_TEAM` secrets to enable
 
 ## Troubleshooting
@@ -75,10 +75,10 @@ The pipeline uses:
 
 1. **Lock file out of sync**
    ```bash
-   pnpm install --frozen-lockfile
+   bun install --frozen-lockfile
    # If this fails locally, update the lock file:
-   pnpm install
-   # Then commit pnpm-lock.yaml
+   bun install
+   # Then commit bun.lock
    ```
 
 2. **Node version mismatch**
@@ -90,8 +90,8 @@ The pipeline uses:
 3. **Type errors from dependencies**
    Ensure all packages are built before type-checking:
    ```bash
-   pnpm build
-   pnpm type-check
+   bun run build
+   bun run type-check
    ```
 
 ## Configuration Files

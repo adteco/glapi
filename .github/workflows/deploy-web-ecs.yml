@@ -8,8 +8,7 @@ on:
       - "packages/**"
       - "infra/aws-ecs/**"
       - "package.json"
-      - "pnpm-lock.yaml"
-      - "pnpm-workspace.yaml"
+      - "bun.lock"
       - "turbo.json"
       - ".github/workflows/deploy-web-ecs.yml"
   workflow_dispatch:
@@ -97,20 +96,29 @@ jobs:
           done
           echo "::warning::API health check did not pass before web deploy."
 
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v4
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+
+      - name: Cache Bun packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.bun/install/cache
+          key: ${{ runner.os }}-bun-${{ hashFiles('bun.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-bun-
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: "22"
-          cache: pnpm
 
       - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+        run: bun install --frozen-lockfile
 
       - name: Build web
-        run: pnpm --filter web... build
+        run: bunx turbo run build --filter=web...
         env:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/glapi
           BETTER_AUTH_SECRET: build-time-placeholder-build-time-placeholder

@@ -4,7 +4,7 @@ Get your MCP-powered application running in 15 minutes!
 
 ## Prerequisites
 
-- Node.js 20+ and pnpm installed
+- Node.js 20+ and Bun installed
 - PostgreSQL database (local or Supabase)
 - Clerk account (free tier works)
 - OpenAI API key
@@ -18,7 +18,7 @@ git clone https://github.com/your-org/mcp-starter
 cd mcp-starter
 
 # Install dependencies
-pnpm install
+bun install
 ```
 
 ## 2. Set Up Environment Variables
@@ -45,13 +45,13 @@ OPENAI_API_KEY="sk-..."
 
 ```bash
 # Generate database schema
-pnpm db:generate
+bun run db:generate
 
 # Run migrations
-pnpm db:migrate
+bun run db:migrate
 
 # (Optional) Seed with sample data
-pnpm db:seed
+bun run db:seed
 ```
 
 ## 4. Start Development Servers
@@ -60,20 +60,20 @@ Open 3 terminal windows:
 
 **Terminal 1 - Next.js App:**
 ```bash
-pnpm dev:web
+bun run dev:web
 # Runs on http://localhost:3000
 ```
 
 **Terminal 2 - tRPC API Server:**
 ```bash
-pnpm dev:api
+bun run dev:api
 # Runs on http://localhost:3021
 ```
 
 **Terminal 3 - MCP Server:**
 ```bash
 cd packages/mcp-server
-pnpm dev
+bun run dev
 # Runs on http://localhost:8787
 ```
 
@@ -204,7 +204,7 @@ cd packages/mcp-server
 npx wrangler login
 
 # Deploy
-pnpm deploy
+bun run deploy
 ```
 
 ### Deploy Next.js to Vercel:
@@ -218,29 +218,29 @@ vercel --prod
 
 ```bash
 # Development
-pnpm dev          # Start all services
-pnpm dev:web      # Start only web
-pnpm dev:api      # Start only API
-pnpm dev:mcp      # Start only MCP server
+bun run dev          # Start all services
+bun run dev:web      # Start only web
+bun run dev:api      # Start only API
+bun run dev:mcp      # Start only MCP server
 
 # Database
-pnpm db:generate  # Generate migrations
-pnpm db:migrate   # Run migrations
-pnpm db:seed      # Seed data
-pnpm db:studio    # Open Drizzle Studio
+bun run db:generate  # Generate migrations
+bun run db:migrate   # Run migrations
+bun run db:seed      # Seed data
+bun run db:studio    # Open Drizzle Studio
 
 # Testing
-pnpm test         # Run tests
-pnpm test:e2e     # Run E2E tests
+bun run test         # Run tests
+bun run test:e2e     # Run E2E tests
 
 # Building
-pnpm build        # Build all packages
-pnpm build:web    # Build only web
-pnpm build:api    # Build only API
+bun run build        # Build all packages
+bun run build:web    # Build only web
+bun run build:api    # Build only API
 
 # Deployment
-pnpm deploy:mcp   # Deploy MCP server
-pnpm deploy:prod  # Deploy everything
+bun run deploy:mcp   # Deploy MCP server
+bun run deploy:prod  # Deploy everything
 ```
 
 ## Troubleshooting

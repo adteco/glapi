@@ -342,7 +342,7 @@ All schemas include comprehensive unit tests covering:
 
 Run tests with:
 ```bash
-pnpm --filter @glapi/types test
+bun run --cwd packages/types test
 ```
 
 #### Type Relationships
@@ -540,8 +540,8 @@ main (production)
 **Decision**: Use Drizzle ORM for database access
 **Rationale**: Better performance, closer to SQL, lighter weight
 
-### ADR-003: Monorepo with pnpm
-**Decision**: Monorepo structure with pnpm workspaces
+### ADR-003: Monorepo with workspaces
+**Decision**: Monorepo structure with package-manager workspaces (pnpm originally; Bun since December 2026, with Node.js kept as the runtime)
 **Rationale**: Code sharing, atomic commits, unified tooling
 
 ### ADR-004: ASC 606 Integration vs Separate Service

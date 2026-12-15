@@ -8,10 +8,10 @@ Define a practical test strategy and CI/CD release flow for GLAPI with **staging
 
 | Layer                     | Purpose                                | Primary Commands                                        | Typical Trigger          |
 | ------------------------- | -------------------------------------- | ------------------------------------------------------- | ------------------------ |
-| Quality gates             | Keep mainline healthy                  | `pnpm lint`, `pnpm type-check`, `pnpm build`            | Every PR / push          |
-| API smoke (Karate)        | Validate auth + critical tRPC behavior | `pnpm test:karate:trpc-auth`                            | Post-deploy staging/prod |
-| Domain API tests (Karate) | Validate ASC606 and domain workflows   | `pnpm test:karate:asc606`, `pnpm test:karate:demo-seed` | On-demand / nightly      |
-| Browser E2E (Playwright)  | Validate UI-level flows                | `pnpm test:playwright`                                  | PR and pre-release       |
+| Quality gates             | Keep mainline healthy                  | `bun run lint`, `bun run type-check`, `bun run build`            | Every PR / push          |
+| API smoke (Karate)        | Validate auth + critical tRPC behavior | `bun run test:karate:trpc-auth`                            | Post-deploy staging/prod |
+| Domain API tests (Karate) | Validate ASC606 and domain workflows   | `bun run test:karate:asc606`, `bun run test:karate:demo-seed` | On-demand / nightly      |
+| Browser E2E (Playwright)  | Validate UI-level flows                | `bun run test:playwright`                                  | PR and pre-release       |
 
 ## Environment Matrix
 
@@ -51,7 +51,7 @@ On push to `staging` (or manual dispatch):
 
 1. Deploy staging (existing hosting integration).
 2. Run post-deploy API smoke against staging:
-   - `pnpm test:karate:trpc-auth`
+   - `bun run test:karate:trpc-auth`
 3. Fail fast on auth-context regressions (`401` vs `200` expectations).
 
 Workflow:
@@ -64,7 +64,7 @@ On push to `main` (or manual dispatch):
 
 1. Deploy production.
 2. Run production-safe API smoke:
-   - `pnpm test:karate:trpc-auth`
+   - `bun run test:karate:trpc-auth`
 3. Treat failure as release regression; fix-forward with highest priority.
 
 Workflow:
@@ -90,27 +90,27 @@ Set the following environment variables/secrets in each:
 ### Local quality check
 
 ```bash
-pnpm lint
-pnpm type-check
-pnpm build
+bun run lint
+bun run type-check
+bun run build
 ```
 
 ### Local API smoke check
 
 ```bash
-KARATE_BASE_URL=http://localhost:3031 pnpm test:karate:trpc-auth
+KARATE_BASE_URL=http://localhost:3031 bun run test:karate:trpc-auth
 ```
 
 ### Against staging
 
 ```bash
-KARATE_BASE_URL=https://api-staging.glapi.net pnpm test:karate:trpc-auth
+KARATE_BASE_URL=https://api-staging.glapi.net bun run test:karate:trpc-auth
 ```
 
 ### Against production
 
 ```bash
-KARATE_BASE_URL=https://api.glapi.net pnpm test:karate:trpc-auth
+KARATE_BASE_URL=https://api.glapi.net bun run test:karate:trpc-auth
 ```
 
 ## Promotion Model

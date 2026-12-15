@@ -295,7 +295,7 @@ export type CashFlowMethod = z.infer<typeof CashFlowMethodEnum>;
 
 ```typescript
 // Test will be in repository layer - schema should compile without errors
-// Run: pnpm db:generate to verify schema is valid
+// Run: bun run db:generate to verify schema is valid
 ```
 
 ### Implementation Skeleton
@@ -353,7 +353,7 @@ export type NewSavedReportConfig = typeof savedReportConfigs.$inferInsert;
 
 ### Acceptance Criteria
 - [ ] Add `export * from './financial-statements'` to index
-- [ ] Run `pnpm build` to verify exports work
+- [ ] Run `bun run build` to verify exports work
 - [ ] Update package.json if needed
 
 ### TDD Test Cases
