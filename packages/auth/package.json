@@ -12,12 +12,12 @@
     "dev": "tsc -w"
   },
   "dependencies": {
-    "better-auth": "^1.6.2",
     "@glapi/database": "workspace:*",
-    "drizzle-orm": "^0.39.0"
+    "better-auth": "^1.7.30",
+    "drizzle-orm": "^0.45.4"
   },
   "devDependencies": {
-    "typescript": "^5.4.5",
-    "tsconfig-custom": "workspace:*"
+    "tsconfig-custom": "workspace:*",
+    "typescript": "^5.9.3"
   }
 }

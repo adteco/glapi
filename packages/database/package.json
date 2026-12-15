@@ -6,9 +6,15 @@
   "types": "./index.ts",
   "typesVersions": {
     "*": {
-      ".": ["./src/index.ts"],
-      "schema": ["./src/db/schema/index.ts"],
-      "repositories": ["./src/repositories/index.ts"]
+      ".": [
+        "./src/index.ts"
+      ],
+      "schema": [
+        "./src/db/schema/index.ts"
+      ],
+      "repositories": [
+        "./src/repositories/index.ts"
+      ]
     }
   },
   "exports": {
@@ -44,23 +50,23 @@
     "backfill:entity-roles": "tsx src/scripts/backfill-entity-roles.ts"
   },
   "dependencies": {
-    "@paralleldrive/cuid2": "^2.2.2",
+    "@paralleldrive/cuid2": "^2.3.1",
     "@types/dotenv": "^8.2.3",
-    "@types/pg": "^8.15.1",
-    "dotenv": "^16.4.5",
-    "drizzle-orm": "^0.44.2",
-    "pg": "^8.15.6",
-    "postgres": "^3.4.3",
+    "@types/pg": "^8.23.1",
+    "dotenv": "^16.6.1",
+    "drizzle-orm": "^0.45.4",
+    "pg": "^8.23.1",
+    "postgres": "^3.4.11",
     "uuid": "^9.0.1",
-    "zod": "^3.25.49"
+    "zod": "^3.25.76"
   },
   "devDependencies": {
-    "@types/node": "^20.11.16",
-    "@types/uuid": "^9.0.7",
-    "drizzle-kit": "^0.31.4",
+    "@types/node": "^20.19.43",
+    "@types/uuid": "^9.0.8",
+    "drizzle-kit": "^0.31.11",
     "drizzle-zod": "^0.8.3",
-    "tsx": "^4.7.0",
-    "typescript": "^5.3.3",
-    "vitest": "^1.6.0"
+    "tsx": "^4.23.16",
+    "typescript": "^5.9.3",
+    "vitest": "^1.6.1"
   }
 }

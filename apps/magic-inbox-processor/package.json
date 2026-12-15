@@ -17,15 +17,15 @@
     "deploy:code": "pnpm build:zip && aws lambda update-function-code --function-name magic-inbox-processor-prod --zip-file fileb://function.zip"
   },
   "dependencies": {
-    "@aws-sdk/client-s3": "^3.500.0",
-    "mailparser": "^3.6.5"
+    "@aws-sdk/client-s3": "^3.1190.0",
+    "mailparser": "^3.15.5"
   },
   "devDependencies": {
-    "@types/aws-lambda": "^8.10.131",
-    "@types/mailparser": "^3.4.4",
-    "@types/node": "^20.12.12",
-    "esbuild": "^0.20.0",
-    "typescript": "^5.4.5",
-    "vitest": "^1.6.0"
+    "@types/aws-lambda": "^8.10.165",
+    "@types/mailparser": "^3.10.0",
+    "@types/node": "^20.19.43",
+    "esbuild": "^0.20.2",
+    "typescript": "^5.9.3",
+    "vitest": "^1.6.1"
   }
 }
