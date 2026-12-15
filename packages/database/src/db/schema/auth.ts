@@ -84,4 +84,6 @@ export const invitation = pgTable("invitation", {
 	inviterId: text("inviterId")
 		.notNull()
 		.references(() => user.id),
+	// Required by Better Auth 1.7, which validates this schema at startup.
+	createdAt: timestamp("createdAt").notNull().defaultNow(),
 });
