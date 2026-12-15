@@ -54,7 +54,7 @@
 
 ## Final Verification ✅
 
-- [x] Run full RLS test suite: `pnpm exec playwright test --project=rls`
+- [x] Run full RLS test suite: `bunx playwright test --project=rls`
 - [x] All 32 tests pass (6 tables × 5 tests + 2 setup = 32)
 - [x] Epic bead glapi-qztx closed
 

@@ -14,29 +14,29 @@
     "evidence:retention": "tsx src/scripts/run-evidence-retention.ts"
   },
   "dependencies": {
-    "@aws-sdk/client-sesv2": "^3.975.0",
+    "@aws-sdk/client-sesv2": "^3.1190.0",
     "@glapi/business": "workspace:*",
     "@glapi/database": "workspace:*",
     "@glapi/types": "workspace:*",
-    "@paralleldrive/cuid2": "^2.2.2",
-    "@trpc/server": "^11.4.3",
-    "decimal.js": "^10.4.3",
-    "drizzle-orm": "^0.44.2",
+    "@paralleldrive/cuid2": "^2.3.1",
+    "@trpc/server": "^11.36.15",
+    "decimal.js": "^10.6.0",
+    "drizzle-orm": "^0.45.4",
     "exceljs": "^4.4.0",
-    "pdfmake": "^0.2.13",
-    "stripe": "^16.8.0",
+    "pdfmake": "^0.2.23",
+    "stripe": "^16.12.0",
     "uuid": "^9.0.1",
-    "zod": "^3.25.51"
+    "zod": "^3.25.76"
   },
   "devDependencies": {
-    "@types/node": "^20.11.16",
-    "@types/pdfmake": "^0.2.9",
-    "@types/uuid": "^9.0.7",
-    "@typescript-eslint/eslint-plugin": "^8.50.1",
-    "@typescript-eslint/parser": "^8.50.1",
-    "eslint": "^9.39.2",
-    "tsx": "^4.7.0",
-    "typescript": "^5.3.3",
-    "vitest": "^1.6.0"
+    "@types/node": "^20.19.43",
+    "@types/pdfmake": "^0.2.13",
+    "@types/uuid": "^9.0.8",
+    "@typescript-eslint/eslint-plugin": "^8.76.0",
+    "@typescript-eslint/parser": "^8.76.0",
+    "eslint": "^9.39.5",
+    "tsx": "^4.23.16",
+    "typescript": "^5.9.3",
+    "vitest": "^1.6.1"
   }
 }

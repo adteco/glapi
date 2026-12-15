@@ -543,8 +543,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v2
-      - run: pnpm install
-      - run: pnpm --filter @glapi/integration-tests test
+      - run: bun install
+      - run: bun run --cwd packages/integration-tests test
         env:
           TEST_DATABASE_URL: postgresql://test:test@localhost:5432/glapi_test
 ```

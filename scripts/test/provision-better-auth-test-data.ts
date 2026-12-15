@@ -10,7 +10,7 @@
  * Idempotent: safe to run multiple times.
  *
  * Usage:
- *   pnpm tsx scripts/test/provision-better-auth-test-data.ts
+ *   bunx tsx scripts/test/provision-better-auth-test-data.ts
  *
  * Environment variables:
  *   BETTER_AUTH_TEST_EMAIL    - Test user email (default: test-admin@glapi-test.local)

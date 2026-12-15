@@ -70,9 +70,9 @@ check_prerequisites() {
         exit 1
     fi
     
-    # Check pnpm
-    if ! command -v pnpm &> /dev/null; then
-        log_error "pnpm is not installed"
+    # Check Bun
+    if ! command -v bun &> /dev/null; then
+        log_error "Bun is not installed"
         exit 1
     fi
     
@@ -116,14 +116,14 @@ run_tests() {
     
     # Run unit tests
     log_info "Running unit tests..."
-    pnpm test:unit || {
+    bun run test:unit || {
         log_error "Unit tests failed"
         exit 1
     }
     
     # Run integration tests
     log_info "Running integration tests..."
-    pnpm --filter @glapi/integration-tests test || {
+    bun run --cwd packages/integration-tests test || {
         log_error "Integration tests failed"
         exit 1
     }
@@ -138,20 +138,20 @@ build_application() {
     
     # Clean previous builds
     log_info "Cleaning previous builds..."
-    pnpm clean
+    bun run clean
     
     # Install dependencies
     log_info "Installing dependencies..."
-    pnpm install --frozen-lockfile
+    bun install --frozen-lockfile
     
     # Build all packages
     log_info "Building packages..."
-    pnpm build
+    bun run build
     
     # Build specific 606Ledger components
     log_info "Building 606Ledger components..."
-    pnpm --filter @glapi/business build
-    pnpm --filter @glapi/database build
+    bun run --cwd packages/business build
+    bun run --cwd packages/database build
     
     log_success "Application built successfully"
 }
@@ -192,17 +192,17 @@ run_migrations() {
     
     if [ "$DRY_RUN" = "true" ]; then
         log_info "[DRY RUN] Would run migrations"
-        pnpm --filter @glapi/database migrate:status
+        bun run --cwd packages/database migrate:status
     else
         # Run schema migrations
-        pnpm --filter @glapi/database migrate:deploy || {
+        bun run --cwd packages/database migrate:deploy || {
             log_error "Database migrations failed"
             exit 1
         }
         
         # Run data migrations for 606Ledger
         log_info "Running 606Ledger data migrations..."
-        pnpm --filter @glapi/database migrate:data || {
+        bun run --cwd packages/database migrate:data || {
             log_error "Data migrations failed"
             exit 1
         }
@@ -233,7 +233,7 @@ deploy_api() {
         development)
             log_info "Starting development server..."
             cd "$PROJECT_ROOT"
-            pnpm dev:api &
+            bun run dev:api &
             ;;
         *)
             log_error "Unknown environment: $ENVIRONMENT"
@@ -286,7 +286,7 @@ verify_deployment() {
     # Run smoke tests
     log_info "Running smoke tests..."
     cd "$PROJECT_ROOT"
-    pnpm test:smoke || {
+    bun run test:smoke || {
         log_warning "Smoke tests failed - manual verification required"
     }
     

@@ -4,7 +4,7 @@ This guide walks you through deploying the MCP (Model Context Protocol) server a
 
 ## Prerequisites
 
-- Node.js 20+ and pnpm
+- Node.js 20+ and Bun
 - Cloudflare account (for Workers)
 - Supabase account (or self-hosted PostgreSQL)
 - Clerk account for authentication
@@ -61,10 +61,10 @@ OPENAI_API_KEY=sk-...
 
 ```bash
 # Generate migrations from schema
-pnpm db:generate
+bun run db:generate
 
 # Apply migrations
-pnpm db:migrate
+bun run db:migrate
 ```
 
 #### Self-hosted PostgreSQL
@@ -100,10 +100,10 @@ Example `railway.json`:
 {
   "build": {
     "builder": "nixpacks",
-    "buildCommand": "pnpm install && pnpm build"
+    "buildCommand": "bun install && bun run build"
   },
   "deploy": {
-    "startCommand": "pnpm start:api",
+    "startCommand": "bun run start:api",
     "healthcheckPath": "/api/health"
   }
 }
@@ -157,7 +157,7 @@ echo "your-openai-key" | npx wrangler secret put OPENAI_API_KEY --env production
 4. **Deploy:**
 ```bash
 cd packages/mcp-server
-pnpm deploy
+bun run deploy
 ```
 
 5. **Verify deployment:**
@@ -182,9 +182,9 @@ curl -X POST https://yourapp-mcp-server.workers.dev \
 
 2. **Configure build settings:**
    - Framework Preset: Next.js
-   - Build Command: `pnpm build`
+   - Build Command: `bun run build`
    - Output Directory: `.next`
-   - Install Command: `pnpm install`
+   - Install Command: `bun install`
 
 3. **Set environment variables:**
    - Add all variables from `.env.production`
@@ -199,7 +199,7 @@ curl -X POST https://yourapp-mcp-server.workers.dev \
 
 1. **Build the application:**
 ```bash
-pnpm build
+bun run build
 ```
 
 2. **Create Dockerfile:**
@@ -210,14 +210,14 @@ RUN corepack enable pnpm
 
 FROM base AS deps
 WORKDIR /app
-COPY package.json pnpm-lock.yaml ./
-RUN pnpm install --frozen-lockfile
+COPY package.json bun.lock ./
+RUN bun install --frozen-lockfile
 
 FROM base AS builder
 WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
-RUN pnpm build
+RUN bun run build
 
 FROM base AS runner
 WORKDIR /app

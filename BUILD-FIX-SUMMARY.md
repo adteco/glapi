@@ -42,15 +42,15 @@ All apps can now be built with:
 
 \`\`\`bash
 # Build all apps
-pnpm build
+bun run build
 
 # Build individual apps
-pnpm --filter docs build
-pnpm --filter web build  
-pnpm --filter api build
+bun run --cwd apps/docs build
+bun run --cwd apps/web build  
+bun run --cwd apps/api build
 
 # Type check
-pnpm type-check
+bun run type-check
 \`\`\`
 
 ## Configuration Changes

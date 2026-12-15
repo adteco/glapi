@@ -168,6 +168,6 @@ This document lists each open epic and its child tasks created on 2026-01-11.
 - **glapi-zo0.3** – [zo0] Labor posting + billing integration: Calculate labor costs, post to WIP/payroll clearing, and optionally create billing lines from approved time.
 
 ## glapi-zrw – Phase 0 - CI/CD quality gates
-- **glapi-zrw.1** – [zrw] Configure turbo/PNPM pipelines: Set up CI workflow running pnpm lint, type-check, and targeted tests with caching + matrix strategy.
+- **glapi-zrw.1** – [zrw] Configure turbo/PNPM pipelines: Set up CI workflow running bun run lint, type-check, and targeted tests with caching + matrix strategy.
 - **glapi-zrw.2** – [zrw] Provide local reproduction scripts: Add scripts/docs so developers can mirror CI commands locally with consistent env vars.
 - **glapi-zrw.3** – [zrw] Add CI metrics dashboard: Instrument build durations + failure trends and publish dashboard for engineering visibility.

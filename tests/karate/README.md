@@ -8,18 +8,18 @@ It also includes smoke checks for auth-sensitive tRPC endpoints.
 1. Start API server (port `3031`):
 
 ```bash
-pnpm dev:api
+bun run dev:api
 ```
 
 2. Run Karate tests:
 
 ```bash
-pnpm test:karate
+bun run test:karate
 
 # Targeted suites
-pnpm test:karate:asc606
-pnpm test:karate:demo-seed
-pnpm test:karate:trpc-auth
+bun run test:karate:asc606
+bun run test:karate:demo-seed
+bun run test:karate:trpc-auth
 ```
 
 ## Config
@@ -42,5 +42,5 @@ KARATE_USER_ID=<entity-uuid> \
 KARATE_SUBSIDIARY_ID=<subsidiary-uuid> \
 KARATE_CUSTOMER_ID=<customer-entity-uuid> \
 KARATE_ITEM_ID=<item-uuid> \
-pnpm test:karate:asc606
+bun run test:karate:asc606
 ```

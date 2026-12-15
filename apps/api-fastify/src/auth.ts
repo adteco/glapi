@@ -38,7 +38,7 @@ const developmentApiKeys: Record<string, ApiKeyRecord> = {
 };
 
 const AUTH_MAPPING_RECONCILIATION_COMMAND =
-  'pnpm --filter @glapi/database reconcile:better-auth -- --write';
+  'bun run --cwd packages/database reconcile:better-auth -- --write';
 
 const orgCache = new Map<string, { id: string; name?: string; betterAuthOrgId?: string }>();
 const entityIdCache = new Map<string, string>();

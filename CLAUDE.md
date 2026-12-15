@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Repository Overview
 
-This repository contains a monorepo for the GLAPI project, which is a revenue recognition system with an accounting dimensions API. The project is structured using Turborepo and pnpm workspaces, with three main applications and several packages:
+This repository contains a monorepo for the GLAPI project, which is a revenue recognition system with an accounting dimensions API. The project is structured using Turborepo and Bun workspaces, with three main applications and several packages:
 
 - **apps/api**: Express.js REST API server with authentication middleware
 - **apps/docs**: Documentation site built with Next.js and MDX for API documentation  
@@ -18,61 +18,61 @@ This repository contains a monorepo for the GLAPI project, which is a revenue re
 ### Development
 
 ```bash
-# Install dependencies with pnpm
-pnpm install
+# Install dependencies with Bun
+bun install
 
 # Start development server for all workspaces
-pnpm dev
+bun run dev
 
 # Start development servers for specific workspaces
-pnpm --filter web dev
-pnpm --filter docs dev
-pnpm dev:api  # Start the Express API server only
+bun run --cwd apps/web dev
+bun run --cwd apps/docs dev
+bun run dev:api  # Start the Express API server only
 ```
 
 ### Building
 
 ```bash
 # Build all workspaces
-pnpm build
+bun run build
 
 # Build specific workspace
-pnpm --filter web build
-pnpm --filter docs build
+bun run --cwd apps/web build
+bun run --cwd apps/docs build
 ```
 
 ### Testing and Linting
 
 ```bash
 # Run linting on all workspaces
-pnpm lint
+bun run lint
 
 # Run linting on specific workspace
-pnpm --filter web lint
+bun run --cwd apps/web lint
 
 # Type checking
-pnpm type-check
+bun run type-check
 
 # Type checking specific workspace
-pnpm --filter web type-check
+bun run --cwd apps/web type-check
 ```
 
 ### Database Operations
 
 ```bash
 # Generate database schemas from schema files
-pnpm db:generate
+bun run db:generate
 
 # Run database migrations
-pnpm db:migrate
+bun run db:migrate
 
 # Test database connection
-pnpm --filter database test:connection
+bun run --cwd packages/database test:connection
 ```
 
 ## Architecture
 
-The project follows a monorepo structure using Turborepo for task orchestration and pnpm for package management:
+The project follows a monorepo structure using Turborepo for task orchestration and Bun for package management:
 
 1. **API Server (apps/api)**:
    - Express.js REST API with CORS support
@@ -113,15 +113,26 @@ The system is designed around accounting dimensions (customers, organizations, s
 - The API server uses Express.js with middleware for authentication and CORS
 - Repository and service patterns provide consistent data access and business logic
 - All accounting dimensions follow the same CRUD pattern for consistency
-- Tests can be run on individual packages with `pnpm --filter <package> test`
+- Tests can be run on individual packages with `bun run --cwd <package-dir> test` (never `bun test`, which starts Bun's own test runner instead of Vitest)
+
+## Bun Notes
+
+Bun is the package manager and script runner. Node.js is still the runtime: apps, tests and build tools execute on Node.
+
+- Use `bun run <script>` for package scripts. `bun test` and `bun build` are Bun's own test runner and bundler, not this repo's `test` and `build` scripts.
+- Run a script in one workspace with `bun run --cwd <package-dir> <script>`, for example `bun run --cwd packages/database test`.
+- Use `bunx <tool>` for installed binaries such as `turbo` and `playwright`.
+- `bun.lock` is the only lockfile. CI and Docker install with `bun install --frozen-lockfile`.
+- `trustedDependencies` in the root `package.json` is deliberately empty, so no dependency install script runs. Add a package there only if it genuinely needs its install script.
+- `bunfig.toml` sets the isolated linker: a workspace can only import packages listed in its own `package.json`.
 
 ## Important: Monorepo Import Guidelines
 
-- **DO NOT use relative paths between packages** - This is a monorepo managed by pnpm workspaces
+- **DO NOT use relative paths between packages** - This is a monorepo managed by Bun workspaces
 - Always import packages using their package names as defined in their package.json
 - Example: Use `import { something } from '@glapi/database'` NOT `import { something } from '../database'`
 - Each package should be treated as an independent module with its own dependencies
-- The monorepo tooling (pnpm and Turborepo) handles the linking between packages automatically
+- The monorepo tooling (Bun and Turborepo) handles the linking between packages automatically
 
 ## AI Tool Development
 
@@ -151,10 +162,10 @@ export const customersRouter = router({
 
 ```bash
 # Generate AI tools from OpenAPI spec
-pnpm --filter @glapi/trpc generate:ai-tools
+bun run --cwd packages/trpc generate:ai-tools
 
 # Generate both OpenAPI spec and AI tools
-pnpm --filter @glapi/trpc generate:api
+bun run --cwd packages/trpc generate:api
 ```
 
 ### Key Files

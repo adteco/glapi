@@ -42,7 +42,7 @@ A Model Context Protocol (MCP) server that provides AI agents with structured ac
 ### Prerequisites
 
 - Node.js 18+
-- pnpm
+- Bun
 - Cloudflare account
 - Wrangler CLI
 
@@ -50,7 +50,7 @@ A Model Context Protocol (MCP) server that provides AI agents with structured ac
 
 1. **Install dependencies**
    ```bash
-   pnpm install
+   bun install
    ```
 
 2. **Configure environment variables**
@@ -66,7 +66,7 @@ A Model Context Protocol (MCP) server that provides AI agents with structured ac
 
 3. **Start development server**
    ```bash
-   pnpm dev
+   bun run dev
    ```
 
 ### Environment Variables
@@ -88,17 +88,17 @@ A Model Context Protocol (MCP) server that provides AI agents with structured ac
 
 ### Development
 ```bash
-pnpm deploy:dev
+bun run deploy:dev
 ```
 
 ### Staging
 ```bash
-pnpm deploy:staging
+bun run deploy:staging
 ```
 
 ### Production
 ```bash
-pnpm deploy:prod
+bun run deploy:prod
 ```
 
 ## Usage
@@ -208,17 +208,17 @@ The server returns standard JSON-RPC error responses:
 
 ### Unit Tests
 ```bash
-pnpm test
+bun run test
 ```
 
 ### Integration Tests
 ```bash
-pnpm test:integration
+bun run test:integration
 ```
 
 ### Coverage Report
 ```bash
-pnpm test:coverage
+bun run test:coverage
 ```
 
 ## Monitoring

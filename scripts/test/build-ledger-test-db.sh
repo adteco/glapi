@@ -41,7 +41,7 @@ psql "$ADMIN_URL" -X -q -v ON_ERROR_STOP=1 \
 # Current table definitions only (see drizzle.clean.config.ts).
 (
   cd "${REPO_ROOT}/packages/database"
-  output="$(DATABASE_URL="$TEST_URL" pnpm exec drizzle-kit push --force --config drizzle.clean.config.ts 2>&1)"
+  output="$(DATABASE_URL="$TEST_URL" bun run drizzle-kit push --force --config drizzle.clean.config.ts 2>&1)"
   if ! grep -Eq 'Changes applied|No changes detected' <<<"$output"; then
     printf '%s\n' "$output" >&2
     echo "Schema push did not report success." >&2

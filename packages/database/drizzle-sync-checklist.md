@@ -17,7 +17,7 @@ Synchronize Drizzle ORM schemas with the existing database and add new items-rel
 - [x] Document current git commit hash: `git rev-parse HEAD` - f4d749e2cba6f15c2a35a6075589682dbb8a5454
 
 ### 1.2 Check Current Database Status
-- [x] Run migration status check: `cd packages/database && pnpm tsx src/scripts/check-migration-status.ts`
+- [x] Run migration status check: `cd packages/database && bunx tsx src/scripts/check-migration-status.ts`
 - [x] Document which items tables already exist (if any) - NONE exist
 - [x] Check if `__drizzle_migrations` table exists and is tracking properly - YES, working properly with 3 migrations tracked
 
@@ -62,7 +62,7 @@ Synchronize Drizzle ORM schemas with the existing database and add new items-rel
 
 ### 4.1 Generate Migration
 - [x] Clear any failed migration attempts: `rm packages/database/drizzle/meta/_journal.json` - Cleaned up entry #3
-- [x] Generate fresh migration: `cd packages/database && pnpm db:generate` - Generated 0003_sweet_thor.sql
+- [x] Generate fresh migration: `cd packages/database && bun run db:generate` - Generated 0003_sweet_thor.sql
 - [x] Review generated SQL in `packages/database/drizzle/0003_*.sql` - Found issues with DROP CONSTRAINT
 - [x] Verify no existing tables are being recreated - OK
 - [x] Check all foreign key constraints are valid - OK
@@ -91,7 +91,7 @@ Synchronize Drizzle ORM schemas with the existing database and add new items-rel
 ## Phase 6: Verification
 
 ### 6.1 Schema Verification
-- [ ] Run status check again: `pnpm tsx src/scripts/check-migration-status.ts`
+- [ ] Run status check again: `bunx tsx src/scripts/check-migration-status.ts`
 - [ ] Verify all items tables exist
 - [ ] Test basic CRUD operations on new tables
 - [ ] Ensure existing application functionality still works
@@ -109,7 +109,7 @@ Synchronize Drizzle ORM schemas with the existing database and add new items-rel
 - [ ] Add service layer code for items if needed
 
 ### 7.2 Test Application
-- [ ] Run development server: `pnpm dev`
+- [ ] Run development server: `bun run dev`
 - [ ] Test existing functionality
 - [ ] Test new items functionality (if UI exists)
 

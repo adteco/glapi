@@ -131,12 +131,12 @@ if (checkOnly) {
   try {
     existing = await readFile(targetPath, 'utf8');
   } catch {
-    throw new Error('Missing apps/docs/src/api/openapi.json. Run pnpm --filter docs generate:openapi');
+    throw new Error('Missing apps/docs/src/api/openapi.json. Run bun run --cwd apps/docs generate:openapi');
   }
   assert.equal(
     existing,
     formatted,
-    'apps/docs/src/api/openapi.json is out of sync with apps/docs/public/api/openapi.json. Run pnpm --filter docs generate:openapi'
+    'apps/docs/src/api/openapi.json is out of sync with apps/docs/public/api/openapi.json. Run bun run --cwd apps/docs generate:openapi'
   );
   console.log('OpenAPI 3.1 contract check passed.');
 } else {

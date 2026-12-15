@@ -1,19 +1,19 @@
 FROM node:22-alpine AS builder
 
-RUN corepack enable && corepack prepare pnpm@10.6.4 --activate
+# Bun installs dependencies and runs build scripts; Node stays the runtime.
+COPY --from=oven/bun:1.4.5-alpine /usr/local/bin/bun /usr/local/bin/bun
+RUN ln -s /usr/local/bin/bun /usr/local/bin/bunx
 
 WORKDIR /app
 
-COPY pnpm-workspace.yaml package.json pnpm-lock.yaml turbo.json ./
+COPY package.json bun.lock bunfig.toml turbo.json ./
 COPY apps ./apps
 COPY packages ./packages
 
-RUN pnpm install --frozen-lockfile
-RUN pnpm turbo run build --filter=@glapi/api-fastify
+RUN bun install --frozen-lockfile
+RUN bunx turbo run build --filter=@glapi/api-fastify
 
 FROM node:22-alpine AS runner
-
-RUN corepack enable && corepack prepare pnpm@10.6.4 --activate
 
 WORKDIR /app
 
@@ -27,7 +27,6 @@ COPY --from=builder --chown=api:nodejs /app/apps/docs/public/api ./apps/docs/pub
 COPY --from=builder --chown=api:nodejs /app/packages ./packages
 COPY --from=builder --chown=api:nodejs /app/node_modules ./node_modules
 COPY --from=builder --chown=api:nodejs /app/package.json ./package.json
-COPY --from=builder --chown=api:nodejs /app/pnpm-workspace.yaml ./pnpm-workspace.yaml
 
 USER api
 

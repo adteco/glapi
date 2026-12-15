@@ -5,7 +5,7 @@
  * built by scripts/test/build-ledger-test-db.sh:
  *
  *   export LEDGER_TEST_DATABASE_URL="$(bash scripts/test/build-ledger-test-db.sh | tail -1)"
- *   pnpm --filter @glapi/database exec vitest run src/repositories/__tests__/ledger-posting.realdb.test.ts
+ *   bun run --cwd packages/database vitest run src/repositories/__tests__/ledger-posting.realdb.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';

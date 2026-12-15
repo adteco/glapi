@@ -10,8 +10,7 @@ on:
       - "docs/api-specs/**"
       - "infra/aws-ecs/**"
       - "package.json"
-      - "pnpm-lock.yaml"
-      - "pnpm-workspace.yaml"
+      - "bun.lock"
       - "turbo.json"
       - ".github/workflows/deploy-api-ecs.yml"
   workflow_dispatch:
@@ -80,29 +79,38 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v4
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+
+      - name: Cache Bun packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.bun/install/cache
+          key: ${{ runner.os }}-bun-${{ hashFiles('bun.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-bun-
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: "22"
-          cache: pnpm
 
       - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+        run: bun install --frozen-lockfile
 
       - name: API contract and docs gates
         run: |
-          pnpm turbo run generate:ai-tools generate:openapi --filter=@glapi/trpc
-          pnpm --filter @glapi/api-fastify verify:openapi
+          bunx turbo run generate:ai-tools generate:openapi --filter=@glapi/trpc
+          bun run --cwd apps/api-fastify verify:openapi
           git diff --exit-code apps/docs/public/api/openapi.json apps/web/src/lib/ai/generated/
 
       - name: Build API workspace dependencies
-        run: pnpm --filter @glapi/business... build
+        run: bunx turbo run build --filter=@glapi/business...
 
       - name: Type check Fastify API
-        run: pnpm --filter @glapi/api-fastify type-check
+        run: bun run --cwd apps/api-fastify type-check
 
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@v4
@@ -150,7 +158,7 @@ jobs:
           fi
           echo "::add-mask::$DATABASE_URL"
           export DATABASE_URL EXPECTED_DATABASE_NAME
-          pnpm db:deploy:project-accounting
+          bun run db:deploy:project-accounting
 
       - name: Login to Amazon ECR
         uses: aws-actions/amazon-ecr-login@v2

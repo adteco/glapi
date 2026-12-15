@@ -43,7 +43,7 @@ const CONNECT_TO_EXISTING = process.env.CONNECT_TO_CHROME === 'true';
     if (url.includes('sign-in') || url.includes('login')) {
       console.log('\n⚠️  Redirected to login page. You need to authenticate first.');
       console.log('   Options:');
-      console.log('   1. Close all Chrome instances and run: pnpm playwright:profile');
+      console.log('   1. Close all Chrome instances and run: bun run playwright:profile');
       console.log('   2. Or launch Chrome with: /Applications/Google\\ Chrome.app/Contents/MacOS/Google\\ Chrome --remote-debugging-port=9222');
       console.log('      Then run: CONNECT_TO_CHROME=true node scripts/test-accounting-periods.mjs\n');
       await page.pause(); // Let user log in manually

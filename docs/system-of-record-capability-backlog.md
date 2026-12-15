@@ -51,7 +51,7 @@ Use this backlog to create Beads for the large-scale implementation described in
 ## 5. Platform, Integrations, & Tooling
 | Tier | Epic | Work Packet | Outputs / Acceptance Criteria | Dependencies | Bead Seeds |
 | --- | --- | --- | --- | --- | --- |
-| T0 | CI/CD & Quality Gates | Automated `pnpm lint`, `type-check`, and critical tests per PR with reporting. | Updated GitHub Actions/turbo pipeline, docs. | None | GL-BD-070 |
+| T0 | CI/CD & Quality Gates | Automated `bun run lint`, `type-check`, and critical tests per PR with reporting. | Updated GitHub Actions/turbo pipeline, docs. | None | GL-BD-070 |
 | T1 | SDK & Developer Experience | Generate client SDKs from OpenAPI, add examples + quickstarts. | SDK packages, docs, publish pipeline. | GL-BD-070 | GL-BD-071 |
 | T1 | Workflow Automation | Build workflow engine (webhooks, rules, task orchestration). | Service, UI builder, tests, docs. | GL-BD-052 | GL-BD-072 |
 | T2 | Connectors | Bank feed ingestion, payroll, CRM connectors with mapping + monitoring. | Connector framework, at least two production connectors. | GL-BD-071 | GL-BD-073 |

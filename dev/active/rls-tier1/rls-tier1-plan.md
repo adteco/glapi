@@ -92,7 +92,7 @@ The test should verify:
 
 ### Step 4: Run Tests
 ```bash
-pnpm exec playwright test tests/rls/[table]-isolation.spec.ts --project=rls
+bunx playwright test tests/rls/[table]-isolation.spec.ts --project=rls
 ```
 
 ### Step 5: Commit and Close Bead

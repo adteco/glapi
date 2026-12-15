@@ -5,16 +5,16 @@ Use this checklist before making any commit to ensure code quality and consisten
 ## Pre-Commit Checklist
 
 ### 1. Code Quality
-- [ ] **Code compiles without errors** - Run `pnpm build` in the affected workspace
-- [ ] **No TypeScript errors** - Run `pnpm type-check` 
-- [ ] **Linting passes** - Run `pnpm lint`
+- [ ] **Code compiles without errors** - Run `bun run build` in the affected workspace
+- [ ] **No TypeScript errors** - Run `bun run type-check` 
+- [ ] **Linting passes** - Run `bun run lint`
 - [ ] **Code follows project conventions** - Check CLAUDE.md for guidelines
 - [ ] **No console.log statements** - Remove debugging logs (except intentional logging)
 - [ ] **No commented-out code** - Remove or document why it's kept
 - [ ] **No hardcoded values** - Use environment variables or constants
 
 ### 2. Testing
-- [ ] **Existing tests pass** - Run `pnpm test` if applicable
+- [ ] **Existing tests pass** - Run `bun run test` if applicable
 - [ ] **New features have tests** - Add unit/integration tests for new functionality
 - [ ] **Manual testing completed** - Verify the feature works as expected
 - [ ] **Edge cases considered** - Test error states, empty states, loading states
@@ -26,8 +26,8 @@ Use this checklist before making any commit to ensure code quality and consisten
 - [ ] **Authentication checked** - Ensure protected routes have proper auth checks
 
 ### 4. Database Changes
-- [ ] **Migration created** - Run `pnpm db:generate` for schema changes
-- [ ] **Migration tested** - Run `pnpm db:migrate` successfully
+- [ ] **Migration created** - Run `bun run db:generate` for schema changes
+- [ ] **Migration tested** - Run `bun run db:migrate` successfully
 - [ ] **Backwards compatible** - Consider impact on existing data
 - [ ] **Indexes added** - For new queries that need performance optimization
 
@@ -65,8 +65,8 @@ Use this checklist before making any commit to ensure code quality and consisten
 
 ### 9. Dependencies
 - [ ] **Dependencies justified** - Each new package has a clear purpose
-- [ ] **Lock file committed** - `pnpm-lock.yaml` is updated
-- [ ] **No vulnerable packages** - Run `pnpm audit`
+- [ ] **Lock file committed** - `bun.lock` is updated
+- [ ] **No vulnerable packages** - Run `bun audit`
 - [ ] **Licenses compatible** - Check new dependencies' licenses
 
 ### 10. Git Hygiene
@@ -133,25 +133,25 @@ docs: add commit checklist and icon guidelines
 ### Before committing, run:
 ```bash
 # Check everything at once
-pnpm precommit
+bun run precommit
 
 # Or run individually:
-pnpm lint
-pnpm type-check
-pnpm test
-pnpm build
+bun run lint
+bun run type-check
+bun run test
+bun run build
 ```
 
 ### Fix common issues:
 ```bash
 # Auto-fix linting issues
-pnpm lint:fix
+bun run lint:fix
 
 # Update dependencies
-pnpm update
+bun update
 
 # Clean and reinstall
-pnpm clean && pnpm install
+bun run clean && bun install
 ```
 
 ## Special Considerations

@@ -221,7 +221,7 @@ Tests are located in `tests/construction/project-budgets.spec.ts`
 
 Run tests:
 ```bash
-pnpm playwright test project-budgets
+bunx playwright test project-budgets
 ```
 
 Test coverage includes:

@@ -255,7 +255,7 @@ feature/types-centralization
    - *Rollback*: Git revert to previous commit
 
 2. **Type Mismatches**
-   - *Mitigation*: Run `pnpm type-check` after each migration step
+   - *Mitigation*: Run `bun run type-check` after each migration step
    - *Detection*: CI will catch type errors
 
 ### Medium Risk

@@ -609,17 +609,17 @@ scopes: ['global', 'admin']          // Admin-only tool
 
 1. **Regenerate tools:**
    ```bash
-   pnpm --filter @glapi/trpc generate:ai-tools
+   bun run --cwd packages/trpc generate:ai-tools
    ```
 
 2. **Verify TypeScript:**
    ```bash
-   pnpm type-check
+   bun run type-check
    ```
 
 3. **Run tests:**
    ```bash
-   pnpm --filter @glapi/trpc test:run
+   bun run --cwd packages/trpc test:run
    ```
 
 ### Pre-commit Hook
@@ -630,7 +630,7 @@ The pre-commit hook automatically regenerates AI tools when router files change.
 
 CI validates that generated files are up-to-date:
 ```bash
-pnpm generate:api
+bun run generate:api
 git diff --exit-code apps/web/src/lib/ai/generated/
 ```
 
@@ -642,7 +642,7 @@ git diff --exit-code apps/web/src/lib/ai/generated/
 
 1. Check that `ai.tool.enabled` is `true`
 2. Verify the tool name is unique (snake_case)
-3. Run `pnpm generate:ai-tools` to regenerate
+3. Run `bun run generate:ai-tools` to regenerate
 4. Check that the procedure has proper input/output schemas
 
 ### Validation Errors

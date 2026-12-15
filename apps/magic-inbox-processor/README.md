@@ -21,7 +21,7 @@ Email → SES → S3 (storage) + SNS (notification)
 - AWS CLI configured with appropriate credentials
 - Terraform >= 1.0
 - Node.js 20.x
-- pnpm
+- Bun
 
 ## Environment Variables
 
@@ -38,7 +38,7 @@ Email → SES → S3 (storage) + SNS (notification)
 ### 1. Build the Lambda
 
 ```bash
-pnpm build:zip
+bun run build:zip
 ```
 
 This creates `function.zip` with the bundled Lambda code.
@@ -55,13 +55,13 @@ cp terraform.tfvars.example terraform.tfvars
 
 ```bash
 # Initialize Terraform (first time only)
-pnpm tf:init
+bun run tf:init
 
 # Preview changes
-pnpm tf:plan
+bun run tf:plan
 
 # Apply changes
-pnpm tf:apply
+bun run tf:apply
 ```
 
 ### 4. Update Code Only
@@ -69,7 +69,7 @@ pnpm tf:apply
 If you only need to update the Lambda code (no infrastructure changes):
 
 ```bash
-pnpm deploy:code
+bun run deploy:code
 ```
 
 ## GLAPI Setup
@@ -85,7 +85,7 @@ Before the Lambda can work, you need to:
 ### Local Testing
 
 ```bash
-pnpm test
+bun run test
 ```
 
 ### Test with Sample SNS Event

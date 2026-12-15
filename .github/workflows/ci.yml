@@ -23,26 +23,35 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v4
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+
+      - name: Cache Bun packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.bun/install/cache
+          key: ${{ runner.os }}-bun-${{ hashFiles('bun.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-bun-
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: "22"
-          cache: "pnpm"
 
       - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+        run: bun install --frozen-lockfile
 
       - name: Regenerate AI tools and OpenAPI
         run: |
-          pnpm turbo run generate:ai-tools generate:openapi --filter=@glapi/trpc
+          bunx turbo run generate:ai-tools generate:openapi --filter=@glapi/trpc
 
       - name: Check for drift
         run: |
           if [ -n "$(git status --porcelain)" ]; then
-            echo "::error::Generated files are out of sync. Run 'pnpm turbo run generate:ai-tools generate:openapi --filter=@glapi/trpc' and commit the changes."
+            echo "::error::Generated files are out of sync. Run 'bunx turbo run generate:ai-tools generate:openapi --filter=@glapi/trpc' and commit the changes."
             echo ""
             echo "### Generated Files Drift Detected" >> $GITHUB_STEP_SUMMARY
             echo "" >> $GITHUB_STEP_SUMMARY
@@ -53,7 +62,7 @@ jobs:
             echo "" >> $GITHUB_STEP_SUMMARY
             echo "**Fix locally:**" >> $GITHUB_STEP_SUMMARY
             echo '```bash' >> $GITHUB_STEP_SUMMARY
-            echo "pnpm turbo run generate:ai-tools generate:openapi --filter=@glapi/trpc" >> $GITHUB_STEP_SUMMARY
+            echo "bunx turbo run generate:ai-tools generate:openapi --filter=@glapi/trpc" >> $GITHUB_STEP_SUMMARY
             echo "git add apps/docs/public/api/openapi.json apps/web/src/lib/ai/generated/" >> $GITHUB_STEP_SUMMARY
             echo "git commit -m 'chore: regenerate AI tools and OpenAPI'" >> $GITHUB_STEP_SUMMARY
             echo '```' >> $GITHUB_STEP_SUMMARY
@@ -76,20 +85,29 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v4
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+
+      - name: Cache Bun packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.bun/install/cache
+          key: ${{ runner.os }}-bun-${{ hashFiles('bun.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-bun-
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: "22"
-          cache: "pnpm"
 
       - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+        run: bun install --frozen-lockfile
 
       - name: Run lint
-        run: pnpm lint
+        run: bun run lint
 
   type-check:
     name: Type Check
@@ -99,20 +117,29 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v4
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+
+      - name: Cache Bun packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.bun/install/cache
+          key: ${{ runner.os }}-bun-${{ hashFiles('bun.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-bun-
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: "22"
-          cache: "pnpm"
 
       - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+        run: bun install --frozen-lockfile
 
       - name: Run type-check
-        run: pnpm type-check
+        run: bun run type-check
 
   test:
     name: Test
@@ -122,27 +149,36 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v4
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+
+      - name: Cache Bun packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.bun/install/cache
+          key: ${{ runner.os }}-bun-${{ hashFiles('bun.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-bun-
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: "22"
-          cache: "pnpm"
 
       - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+        run: bun install --frozen-lockfile
 
       - name: Run tests
-        run: pnpm turbo test --filter='./packages/*' || echo "No tests configured yet"
+        run: bunx turbo test --filter='./packages/*' || echo "No tests configured yet"
 
       - name: Project accounting conformance
         run: |
-          pnpm --filter @glapi/business exec vitest run src/services/__tests__/project-accounting-golden-conformance.test.ts src/services/__tests__/project-revenue-plan-engine.test.ts src/services/__tests__/project-contract-position-posting-engine.test.ts src/services/__tests__/project-contract-modification-engine.test.ts
-          pnpm --filter @glapi/database exec vitest run src/repositories/__tests__/project-billing-draft-repository.test.ts src/repositories/__tests__/project-billing-queue-repository.test.ts src/repositories/__tests__/project-revenue-plan-repository.test.ts src/repositories/__tests__/project-revenue-recognition-run-repository.test.ts src/repositories/__tests__/project-revenue-gl-posting-repository.test.ts src/repositories/__tests__/project-revenue-recognition-reversal-repository.test.ts
-          pnpm --filter @glapi/api-service exec vitest run src/services/__tests__/project-billing-queue-service.test.ts src/services/__tests__/project-billing-transition-service.test.ts src/services/__tests__/project-revenue-plan-service.test.ts src/services/__tests__/project-revenue-recognition-run-service.test.ts src/services/__tests__/project-revenue-gl-posting-service.test.ts src/services/__tests__/project-contract-modification-service.test.ts src/services/__tests__/project-revenue-recognition-reversal-service.test.ts
-          pnpm --filter @glapi/api-fastify test
+          bun run --cwd packages/business vitest run src/services/__tests__/project-accounting-golden-conformance.test.ts src/services/__tests__/project-revenue-plan-engine.test.ts src/services/__tests__/project-contract-position-posting-engine.test.ts src/services/__tests__/project-contract-modification-engine.test.ts
+          bun run --cwd packages/database vitest run src/repositories/__tests__/project-billing-draft-repository.test.ts src/repositories/__tests__/project-billing-queue-repository.test.ts src/repositories/__tests__/project-revenue-plan-repository.test.ts src/repositories/__tests__/project-revenue-recognition-run-repository.test.ts src/repositories/__tests__/project-revenue-gl-posting-repository.test.ts src/repositories/__tests__/project-revenue-recognition-reversal-repository.test.ts
+          bun run --cwd packages/api-service vitest run src/services/__tests__/project-billing-queue-service.test.ts src/services/__tests__/project-billing-transition-service.test.ts src/services/__tests__/project-revenue-plan-service.test.ts src/services/__tests__/project-revenue-recognition-run-service.test.ts src/services/__tests__/project-revenue-gl-posting-service.test.ts src/services/__tests__/project-contract-modification-service.test.ts src/services/__tests__/project-revenue-recognition-reversal-service.test.ts
+          bun run --cwd apps/api-fastify test
 
   build:
     name: Build
@@ -153,17 +189,26 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v4
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+
+      - name: Cache Bun packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.bun/install/cache
+          key: ${{ runner.os }}-bun-${{ hashFiles('bun.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-bun-
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: "22"
-          cache: "pnpm"
 
       - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+        run: bun install --frozen-lockfile
 
       - name: Build
         id: build
@@ -175,7 +220,7 @@ jobs:
           NEXT_PUBLIC_APP_URL: http://localhost:3000
         run: |
           START_TIME=$(date +%s)
-          pnpm build
+          bun run build
           END_TIME=$(date +%s)
           BUILD_DURATION=$((END_TIME - START_TIME))
           echo "build_duration=${BUILD_DURATION}" >> $GITHUB_OUTPUT
@@ -217,32 +262,32 @@ jobs:
             echo "" >> $GITHUB_STEP_SUMMARY
             echo '```bash' >> $GITHUB_STEP_SUMMARY
             echo "# Install dependencies" >> $GITHUB_STEP_SUMMARY
-            echo "pnpm install" >> $GITHUB_STEP_SUMMARY
+            echo "bun install" >> $GITHUB_STEP_SUMMARY
             echo "" >> $GITHUB_STEP_SUMMARY
             if [[ "$GENERATED_RESULT" != "success" ]]; then
               echo "# Regenerate files" >> $GITHUB_STEP_SUMMARY
-              echo "pnpm turbo run generate:ai-tools generate:openapi --filter=@glapi/trpc" >> $GITHUB_STEP_SUMMARY
+              echo "bunx turbo run generate:ai-tools generate:openapi --filter=@glapi/trpc" >> $GITHUB_STEP_SUMMARY
               echo "" >> $GITHUB_STEP_SUMMARY
             fi
             if [[ "$LINT_RESULT" != "success" ]]; then
               echo "# Fix lint errors" >> $GITHUB_STEP_SUMMARY
-              echo "pnpm lint        # See errors" >> $GITHUB_STEP_SUMMARY
-              echo "pnpm lint:fix    # Auto-fix where possible" >> $GITHUB_STEP_SUMMARY
+              echo "bun run lint        # See errors" >> $GITHUB_STEP_SUMMARY
+              echo "bun run lint:fix    # Auto-fix where possible" >> $GITHUB_STEP_SUMMARY
               echo "" >> $GITHUB_STEP_SUMMARY
             fi
             if [[ "$TYPE_CHECK_RESULT" != "success" ]]; then
               echo "# Fix type errors" >> $GITHUB_STEP_SUMMARY
-              echo "pnpm type-check" >> $GITHUB_STEP_SUMMARY
+              echo "bun run type-check" >> $GITHUB_STEP_SUMMARY
               echo "" >> $GITHUB_STEP_SUMMARY
             fi
             if [[ "$TEST_RESULT" != "success" ]]; then
               echo "# Fix test failures" >> $GITHUB_STEP_SUMMARY
-              echo "pnpm turbo test --filter='./packages/*'" >> $GITHUB_STEP_SUMMARY
+              echo "bunx turbo test --filter='./packages/*'" >> $GITHUB_STEP_SUMMARY
               echo "" >> $GITHUB_STEP_SUMMARY
             fi
             if [[ "$BUILD_RESULT" != "success" ]]; then
               echo "# Fix build errors" >> $GITHUB_STEP_SUMMARY
-              echo "pnpm build" >> $GITHUB_STEP_SUMMARY
+              echo "bun run build" >> $GITHUB_STEP_SUMMARY
               echo "" >> $GITHUB_STEP_SUMMARY
             fi
             echo '```' >> $GITHUB_STEP_SUMMARY

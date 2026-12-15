@@ -144,8 +144,8 @@ Create the source files as specified below.
 ### 3. Verify
 
 ```bash
-pnpm --filter @glapi/types test
-pnpm --filter @glapi/types type-check
+bun run --cwd packages/types test
+bun run --cwd packages/types type-check
 ```
 
 ---

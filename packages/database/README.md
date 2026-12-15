@@ -180,16 +180,16 @@ export class CustomerService {
 
 ```bash
 # Generate TypeScript types from schema
-pnpm db:generate
+bun run db:generate
 
 # Create migration files
-pnpm db:migrate
+bun run db:migrate
 
 # Push schema changes directly to database (development only)
-pnpm db:push
+bun run db:push
 
 # Test database connection
-pnpm test:connection
+bun run test:connection
 ```
 
 ### Creating a New Schema
@@ -264,8 +264,8 @@ export const productRepository = new ProductRepository();
 4. Generate and run migrations:
 
 ```bash
-pnpm db:generate
-pnpm db:migrate
+bun run db:generate
+bun run db:migrate
 ```
 
 ## Common Patterns
@@ -371,7 +371,7 @@ organizationId: text('organization_id').notNull(),
 **Problem:** Generated migration doesn't match database state
 
 **Solution:** 
-1. Check current database state: `pnpm db:push --dry-run`
+1. Check current database state: `bun run db:push --dry-run`
 2. Manually adjust migration if needed
 3. Mark migration as applied if already executed manually
 

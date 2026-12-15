@@ -160,12 +160,12 @@ source .env && psql "${DATABASE_ADMIN_URL}" -f packages/database/drizzle/00XX_en
 
 ### Run Single RLS Test
 ```bash
-pnpm exec playwright test tests/rls/[table]-isolation.spec.ts --project=rls
+bunx playwright test tests/rls/[table]-isolation.spec.ts --project=rls
 ```
 
 ### Run All RLS Tests
 ```bash
-pnpm exec playwright test --project=rls
+bunx playwright test --project=rls
 ```
 
 ### Check Bead Status
