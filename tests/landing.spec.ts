@@ -21,6 +21,12 @@ test.describe('Landing Pages', () => {
       await expect(heading).toContainText('hyperfast, API-first general ledger designed for the AI era');
     });
 
+    test('links the open source announcement to the GLAPI repository', async ({ page }) => {
+      const source = page.getByRole('link', { name: 'Open source on GitHub' });
+      await expect(source).toBeVisible();
+      await expect(source).toHaveAttribute('href', 'https://github.com/adteco/glapi');
+    });
+
     test('leads from the vision to the invitation form', async ({ page }) => {
       await page.getByRole('link', { name: 'Read our vision and why we built this' }).click();
       await expect(page).toHaveURL(/#vision$/);

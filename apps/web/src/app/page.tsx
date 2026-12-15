@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { ArrowDown, ArrowRight, ArrowUpRight, ShieldCheck } from 'lucide-react';
+import { ArrowDown, ArrowRight, ArrowUpRight, Github, ShieldCheck } from 'lucide-react';
 import { AccountLink } from './_home/account-link';
 import { Workflows } from './_home/workflows';
 import { Signup } from './_home/signup';
@@ -28,9 +28,15 @@ export default function LandingPage() {
                 designed for the AI&nbsp;era.
               </span>
             </h1>
-            <a href="#vision" className={styles.primary}>
-              Read our vision and why we built this <ArrowDown size={16} aria-hidden="true" />
-            </a>
+            <div className={styles.actions}>
+              <a href="#vision" className={styles.primary}>
+                Read our vision and why we built this <ArrowDown size={16} aria-hidden="true" />
+              </a>
+              <a href="https://github.com/adteco/glapi" className={styles.source}>
+                <Github size={18} aria-hidden="true" />
+                Open source on GitHub <ArrowUpRight size={15} aria-hidden="true" />
+              </a>
+            </div>
           </section>
           <section className={styles.product} aria-label="About GLAPI">
             <nav aria-label="Main" className={styles.nav}>
